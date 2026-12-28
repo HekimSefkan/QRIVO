@@ -9,7 +9,8 @@
  *
  * Contents: base · focus · layout · header · page header · buttons · inputs ·
  *           card · facts · stat tiles · badges · toolbar · table · empty and
- *           loading states · messages · dialog · toast · login · live
+ *           loading states · messages · dialog · toast · login · live ·
+ *           reports · security console
  */
 
 /* ─── base ────────────────────────────────────────────────────────────────── */
@@ -828,6 +829,99 @@ body {
 
 /* The prompt to pick a report gives way once there is one to show. */
 .q-report:not(.d-none) + .q-empty { display: none; }
+
+/* ─── security console ────────────────────────────────────────────────────── */
+
+/* Severity and risk level, on the same solid fills as the status badges. */
+.q-badge--low { background: var(--status-waiting); color: var(--status-waiting-on); }
+.q-badge--medium { background: var(--status-late); color: var(--status-late-on); }
+.q-badge--high { background: var(--status-absent); color: var(--status-absent-on); }
+.q-badge--critical { background: var(--status-review); color: var(--status-review-on); }
+
+.q-stats--text .q-stat__label { white-space: normal; }
+.q-stat__sub { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.q-summary { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 75rem) {
+  .q-summary { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
+}
+
+/* One column per day. Every bar carries its number, so there is no y axis. */
+.q-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q-bars__day { display: flex; flex-direction: column; min-width: 0; text-align: center; }
+
+.q-bars__plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 13rem;
+  border-bottom: var(--border-width) solid var(--color-border-strong);
+}
+
+.q-bars__value { font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; line-height: var(--leading-body); }
+.q-bars__day.is-zero .q-bars__value { color: var(--color-text-muted); font-weight: var(--weight-regular); }
+
+/* --share (0–1) is the day's count over the busiest day; the rest of the plot
+   height is reserved for the number above the bar. */
+.q-bars__bar {
+  width: min(2.5rem, 70%);
+  height: calc((100% - var(--text-md) * var(--leading-body)) * var(--share));
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-primary);
+  forced-color-adjust: none;
+}
+
+.q-bars__label { padding-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--leading-tight); }
+.q-bars__day.is-today .q-bars__label { color: var(--color-text); font-weight: var(--weight-bold); }
+
+/* Too narrow for fourteen dates side by side: turn the chart on its side. */
+@media (max-width: 62rem) {
+  .q-bars { grid-auto-flow: row; gap: var(--space-2); }
+  .q-bars__day { flex-direction: row-reverse; align-items: center; gap: var(--space-3); }
+  .q-bars__plot {
+    flex: 1;
+    flex-direction: row-reverse;
+    gap: var(--space-2);
+    height: auto;
+    border-bottom: 0;
+    border-left: var(--border-width) solid var(--color-border-strong);
+  }
+  .q-bars__bar { width: calc((100% - 3rem) * var(--share)); height: 1.25rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .q-bars__label { flex: 0 0 5rem; padding-top: 0; text-align: right; }
+}
+
+/* Card title on the left, its filters on one line at the right. */
+.q-card__header--filters { flex-wrap: wrap; align-items: center; }
+.q-card__header--filters .q-select--sm { width: auto; max-width: 100%; }
+.q-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.q-table__text { min-width: 10rem; overflow-wrap: anywhere; }
+.q-table .q-table__text { white-space: normal; }
+
+.q-score { font-size: var(--text-xl); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+
+/* Why a score is what it is: one line per signal that fired, then the sum. */
+.q-signals { display: grid; gap: var(--space-1); min-width: 16.5rem; margin: 0; padding: 0; list-style: none; }
+.q-signals__item { display: flex; justify-content: space-between; gap: var(--space-4); }
+.q-signals__name { font-weight: var(--weight-medium); }
+.q-signals__points { font-weight: var(--weight-bold); white-space: nowrap; }
+.q-signals__sum { padding-top: var(--space-1); border-top: var(--border-width) solid var(--color-border); }
+
+.q-change { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.q-denied { max-width: 44rem; margin: var(--space-7) auto; padding: var(--space-7) var(--space-5); text-align: center; }
+.q-denied__title { margin: 0 0 var(--space-4); font-size: var(--text-2xl); font-weight: var(--weight-bold); line-height: var(--leading-tight); text-wrap: balance; }
+.q-denied__text { text-wrap: balance; margin: 0 0 var(--space-6); color: var(--color-text-muted); }
 
 /* ─── reduced motion ──────────────────────────────────────────────────────── */
 

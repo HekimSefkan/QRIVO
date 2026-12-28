@@ -9,6 +9,24 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Added (Security Console — Phase 34)
+
+- **`web/security.html`** — read-only page for ADMIN and SUPER_ADMIN: events of
+  the last 24 hours by severity, pending reviews, failed logins, replay attempts,
+  a 14-day CSS bar chart, the security-event list with filters, risk assessments
+  with the points of every signal that fired, and the audit trail of manual
+  attendance changes.
+- **`GET /api/v1/admin/security-summary`** and
+  **`GET /api/v1/admin/risk-assessments`** — both under the existing
+  `security.event.view` permission. No new permission, migration or change to
+  risk scoring.
+- `GET /admin/security-events` and `/admin/audit-logs` also return the names
+  behind the ids they already returned. Existing fields are unchanged.
+- A teacher who opens the page sees "Bu sayfayı görüntüleme yetkiniz yok". The
+  API refuses the data independently (403, recorded as `UNAUTHORIZED_ACCESS`).
+- An admin without a teacher profile now lands on this page after signing in;
+  the teacher dashboard only ever answered them with 403.
+
 ### Changed (Demo Seed — Phase 33)
 
 - **One command prepares the demo.** `php scripts/seed.php` opens today's lesson

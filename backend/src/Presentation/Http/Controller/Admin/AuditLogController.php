@@ -8,6 +8,7 @@ use QRIVO\Application\Service\Security\AuditQueryService;
 use QRIVO\Domain\Enum\Permission;
 use QRIVO\Infrastructure\Repository\AuditLogRepository;
 use QRIVO\Infrastructure\Repository\SecurityEventRepository;
+use QRIVO\Infrastructure\Repository\UserRepository;
 use QRIVO\Presentation\Http\BaseController;
 use QRIVO\Presentation\Http\Request;
 use QRIVO\Presentation\Http\Response\JsonResponse;
@@ -41,6 +42,7 @@ final class AuditLogController extends BaseController
             $this->logger,
             new SecurityEventRepository($this->db),
             new AuditLogRepository($this->db),
+            new UserRepository($this->db),
         );
     }
 }

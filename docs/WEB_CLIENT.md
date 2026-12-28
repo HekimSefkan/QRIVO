@@ -1,7 +1,7 @@
 # QRIVO — Web Client (Teacher Panel)
 
 The teacher-facing web dashboard: login, dashboard, **live attendance**, and
-reports. Resolves `FINAL_AUDIT` **F-5** (web client never built) and **OQ-006**
+reports — plus a read-only security console for admins. Resolves `FINAL_AUDIT` **F-5** (web client never built) and **OQ-006**
 (which frontend technology).
 
 ---
@@ -67,6 +67,7 @@ web/
 ├── dashboard.html      Teacher dashboard
 ├── live.html           Live attendance (the core screen)
 ├── reports.html        Course / class / student reports
+├── security.html       Security console (admin only, read-only)
 ├── assets/
 │   ├── css/
 │   │   ├── tokens.css      Colour, type, spacing, radius, shadow; light + dark
@@ -80,7 +81,8 @@ web/
 │       ├── ui.js       badges, toasts, confirm dialog, escaping helpers
 │       ├── dashboard.js
 │       ├── live.js     QR + polling + roster + manual override + close/cancel
-│       └── reports.js
+│       ├── reports.js
+│       └── security.js
 └── vendor/             bootstrap.min.css, bootstrap.bundle.min.js, qrcode.min.js
 ```
 
@@ -109,7 +111,8 @@ is 18px, and statuses are solid fills rather than pale tints.
 ## 4. Screens
 
 ### 4.1 Login (`index.html`)
-`POST /auth/login`. Stores the token pair, redirects to the dashboard. The
+`POST /auth/login`. Stores the token pair, redirects to the dashboard — or to the
+security console for an admin without a teacher profile. The
 collapsible *"Sunucu adresi"* section overrides the API base URL (stored in
 `localStorage`) — useful when the API is not on `localhost:8000`.
 
@@ -171,6 +174,27 @@ pagination. The pickers are populated from `/teacher/schedule`, so only assigned
 courses/classes are offered — **and the server re-checks**: requesting another
 teacher's course returns `403 You are not authorized to view this report.`
 
+### 4.5 Security console (`security.html`)
+For ADMIN and SUPER_ADMIN. Nothing on the page changes data.
+
+| Block | Source |
+|---|---|
+| Summary strip, 14-day chart | `GET /admin/security-summary` |
+| Security events (type, severity, pages) | `GET /admin/security-events` |
+| Risk assessments with fired signals | `GET /admin/risk-assessments` |
+| Manual attendance changes | `GET /admin/audit-logs?event_type=ATTENDANCE_STATUS_CHANGED` |
+
+**Access.** The page asks `GET /auth/me` for the caller's roles first and requests
+admin data only for an admin. Anyone else sees *"Bu sayfayı görüntüleme yetkiniz
+yok"*, with no failed request in the browser console. That check is presentation:
+every endpoint above requires its own permission, so editing the page or calling
+the API directly still gets a `403`, which is recorded as `UNAUTHORIZED_ACCESS`
+and then appears in this same event list.
+
+**Signal points** come from the weights in force today. If those no longer add up
+to a stored score, the page says the weights have changed instead of showing a
+sum that does not match.
+
 ---
 
 ## 5. Running it
@@ -214,6 +238,11 @@ Two read-only endpoints were added, mirroring `Student\SelfController`:
 No new permission, no RBAC change, no migration, no schema change, and no change
 to any existing endpoint or security control. `teachers.id` is resolved from the
 bearer token and can never be supplied by the client; a non-teacher gets `403`.
+
+The security console (§4.5) added two more read-only endpoints,
+`/admin/security-summary` and `/admin/risk-assessments`: nothing exposed the
+`risk_assessments` table, and a page of rows cannot give totals. Both use the
+existing `security.event.view` permission.
 
 ---
 

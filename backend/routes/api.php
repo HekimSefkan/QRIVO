@@ -24,6 +24,7 @@ use QRIVO\Presentation\Http\Controller\Admin\ProgramController;
 use QRIVO\Presentation\Http\Controller\Admin\ReportController as AdminReportController;
 use QRIVO\Presentation\Http\Controller\Admin\RoomController;
 use QRIVO\Presentation\Http\Controller\Admin\SchoolController;
+use QRIVO\Presentation\Http\Controller\Admin\SecurityConsoleController;
 use QRIVO\Presentation\Http\Controller\Admin\SecurityEventController;
 use QRIVO\Presentation\Http\Controller\Admin\StudentClassAssignmentController;
 use QRIVO\Presentation\Http\Controller\Admin\StudentController;
@@ -96,6 +97,12 @@ $r->addRoute('GET', '/api/v1/admin/student-courses/{id:\d+}',  [StudentCourseCon
 // no write endpoint — records are created by SecurityLogService.
 $r->addRoute('GET', '/api/v1/admin/security-events', [SecurityEventController::class, 'index']);
 $r->addRoute('GET', '/api/v1/admin/audit-logs',      [AuditLogController::class, 'index']);
+
+// ─── Security console (Phase 34 — admin, read-only) ──────────────────────
+// Only what the two trails above cannot answer: aggregate counts, and the risk
+// assessments with the signals behind each score. Both `security.event.view`.
+$r->addRoute('GET', '/api/v1/admin/security-summary',  [SecurityConsoleController::class, 'summary']);
+$r->addRoute('GET', '/api/v1/admin/risk-assessments',  [SecurityConsoleController::class, 'riskAssessments']);
 
 // ─── Teacher self-service (Phase 25 — web panel) ─────────────────────────
 // Mirrors the Phase 16 student self-service. Uses the `profile.self.view` /

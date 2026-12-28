@@ -115,4 +115,46 @@ final class SecurityEventRepository extends BaseRepository
 
         return $out;
     }
+
+    /**
+     * @return array<string, int> severity => count, since a cutoff
+     */
+    public function countBySeveritySince(string $since): array
+    {
+        return $this->countGrouped('`severity`', $since);
+    }
+
+    /**
+     * @return array<string, int> `Y-m-d` => count, since a cutoff; quiet days are absent
+     */
+    public function countByDaySince(string $since): array
+    {
+        return $this->countGrouped('SUBSTR(`created_at`, 1, 10)', $since);
+    }
+
+    public function countOfTypeSince(string $eventType, string $since): int
+    {
+        return (int) ($this->db->fetchOne(
+            'SELECT COUNT(*) AS c FROM `security_events` WHERE `event_type` = :type AND `created_at` >= :since',
+            ['type' => $eventType, 'since' => $since],
+        )['c'] ?? 0);
+    }
+
+    /**
+     * @param string $expression a fixed SQL expression from this class, never input
+     * @return array<string, int>
+     */
+    private function countGrouped(string $expression, string $since): array
+    {
+        $out = [];
+        foreach ($this->db->fetchAll(
+            "SELECT {$expression} AS k, COUNT(*) AS c
+               FROM `security_events` WHERE `created_at` >= :since GROUP BY {$expression}",
+            ['since' => $since],
+        ) as $row) {
+            $out[(string) $row['k']] = (int) $row['c'];
+        }
+
+        return $out;
+    }
 }

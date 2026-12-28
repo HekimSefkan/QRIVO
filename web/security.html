@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QRIVO — Güvenlik</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=32">
+  <link rel="stylesheet" href="assets/css/components.css?v=35">
+  <script src="assets/js/theme.js?v=32"></script>
+</head>
+<body>
+
+<header class="q-header">
+  <a class="q-brand" id="brandLink" href="dashboard.html">QRIVO</a>
+  <button class="q-btn q-btn--sm q-header__toggle" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
+          aria-controls="nav" aria-expanded="false">Menü</button>
+  <div class="q-header__menu collapse" id="nav">
+    <nav aria-label="Ana menü">
+      <ul class="q-nav">
+      <li data-teacher-nav hidden><a class="q-nav__link" href="dashboard.html">Panel</a></li>
+      <li data-teacher-nav hidden><a class="q-nav__link" href="reports.html">Raporlar</a></li>
+      <li data-admin-nav hidden><a class="q-nav__link" aria-current="page" href="security.html">Güvenlik</a></li>
+      </ul>
+    </nav>
+    <div class="q-header__user">
+      <div class="q-user">
+        <div class="q-user__name" id="navUserName">—</div>
+        <div class="q-user__role" id="navUserRole"></div>
+      </div>
+      <button class="q-btn q-btn--sm" type="button" data-theme-toggle>Koyu tema</button>
+      <button class="q-btn q-btn--sm" id="logoutBtn">Çıkış</button>
+    </div>
+  </div>
+</header>
+
+<main class="q-page">
+  <p class="q-loading" id="consoleLoading" role="status">Yetki kontrol ediliyor…</p>
+
+  <!-- Shown when the SERVER says the caller is not an admin. -->
+  <section class="q-card q-denied" id="consoleDenied" hidden>
+    <h1 class="q-denied__title">Bu sayfayı görüntüleme yetkiniz yok</h1>
+    <p class="q-denied__text">Güvenlik konsolu yalnızca yönetici hesaplarına açıktır. Yetki, sunucu tarafında kontrol edilir.</p>
+    <a class="q-btn q-btn--primary" href="dashboard.html">Panele dön</a>
+  </section>
+
+  <div id="consoleError" class="q-alert" role="alert" hidden></div>
+
+  <div id="console" hidden>
+    <div class="q-page-header">
+      <h1 class="q-page-header__title">Güvenlik Konsolu</h1>
+      <div class="q-page-header__aside"><span class="q-badge q-badge--plain">SALT OKUNUR</span></div>
+    </div>
+
+    <div class="q-summary q-section">
+      <section class="q-card" aria-labelledby="last24Title">
+        <h2 class="q-card__title q-card__title--spaced" id="last24Title">Güvenlik olayları — son 24 saat</h2>
+        <div class="q-stats" id="severityGrid"></div>
+      </section>
+      <section class="q-card" aria-labelledby="watchTitle">
+        <h2 class="q-card__title q-card__title--spaced" id="watchTitle">Takip edilenler</h2>
+        <div class="q-stats q-stats--text" id="watchGrid"></div>
+      </section>
+    </div>
+
+    <section class="q-card q-section" aria-labelledby="dailyTitle">
+      <h2 class="q-card__title q-card__title--spaced" id="dailyTitle">Günlük güvenlik olayı sayısı — son 14 gün</h2>
+      <ol class="q-bars" id="dailyBars"></ol>
+    </section>
+
+    <section class="q-card q-card--table q-section" aria-labelledby="eventsTitle">
+      <div class="q-card__pad">
+        <div class="q-card__header q-card__header--filters">
+          <h2 class="q-card__title" id="eventsTitle">Güvenlik olayları</h2>
+          <div class="q-toolbar">
+            <div class="q-filter">
+              <label class="q-toolbar__label" for="eventType">Olay türü</label>
+              <select class="q-select q-select--sm" id="eventType">
+                <option value="">Tümü</option>
+              </select>
+            </div>
+            <div class="q-filter">
+              <label class="q-toolbar__label" for="eventSeverity">Önem</label>
+              <select class="q-select q-select--sm" id="eventSeverity">
+                <option value="">Tümü</option>
+                <option value="LOW">Düşük</option>
+                <option value="MEDIUM">Orta</option>
+                <option value="HIGH">Yüksek</option>
+                <option value="CRITICAL">Kritik</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <p class="q-note">Sunucunun kaydettiği şüpheli veya reddedilen işlemler, en yeni önce.</p>
+      </div>
+      <div class="q-table-wrap" tabindex="0" role="region" aria-labelledby="eventsTitle">
+        <table class="q-table">
+          <thead><tr>
+            <th scope="col">Zaman</th>
+            <th scope="col">Olay</th>
+            <th scope="col">Önem</th>
+            <th scope="col">Kullanıcı</th>
+            <th scope="col">IP</th>
+            <th scope="col">Ayrıntı</th>
+          </tr></thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+      </div>
+      <div class="q-card__footer" id="eventsPager" hidden>
+        <span data-pager-info></span>
+        <div class="q-btn-row">
+          <button class="q-btn q-btn--sm" type="button" data-pager-prev>Önceki</button>
+          <button class="q-btn q-btn--sm" type="button" data-pager-next>Sonraki</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="q-card q-card--table q-section" aria-labelledby="riskTitle">
+      <div class="q-card__pad">
+        <div class="q-card__header q-card__header--filters">
+          <h2 class="q-card__title" id="riskTitle">Risk değerlendirmeleri</h2>
+          <div class="q-toolbar">
+            <div class="q-filter">
+              <label class="q-toolbar__label" for="riskFilter">Göster</label>
+              <select class="q-select q-select--sm" id="riskFilter">
+                <option value="signals">Sinyal tetiklenenler</option>
+                <option value="MEDIUM">Seviye: Orta</option>
+                <option value="HIGH">Seviye: Yüksek</option>
+                <option value="BLOCKED">Seviye: Engellendi</option>
+                <option value="all">Tüm değerlendirmeler</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <p class="q-note" id="riskNote">Doğrulama adımına ulaşan her yoklama denemesi puanlanır; tetiklenen sinyallerin puanları toplanır.</p>
+      </div>
+      <div class="q-table-wrap" tabindex="0" role="region" aria-labelledby="riskTitle">
+        <table class="q-table">
+          <thead><tr>
+            <th scope="col">Zaman</th>
+            <th scope="col">Öğrenci</th>
+            <th scope="col">Ders</th>
+            <th scope="col">Puan</th>
+            <th scope="col">Seviye</th>
+            <th scope="col">Tetiklenen sinyaller</th>
+            <th scope="col">Sonuç</th>
+          </tr></thead>
+          <tbody id="riskBody"></tbody>
+        </table>
+      </div>
+      <div class="q-card__footer" id="riskPager" hidden>
+        <span data-pager-info></span>
+        <div class="q-btn-row">
+          <button class="q-btn q-btn--sm" type="button" data-pager-prev>Önceki</button>
+          <button class="q-btn q-btn--sm" type="button" data-pager-next>Sonraki</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="q-card q-card--table q-section" aria-labelledby="auditTitle">
+      <div class="q-card__pad">
+        <h2 class="q-card__title" id="auditTitle">Denetim izi — elle yapılan yoklama değişiklikleri</h2>
+        <p class="q-note">Kim, hangi öğrencinin durumunu, neden değiştirdi. Bu kayıtlar panelden değiştirilemez veya silinemez.</p>
+      </div>
+      <div class="q-table-wrap" tabindex="0" role="region" aria-labelledby="auditTitle">
+        <table class="q-table">
+          <thead><tr>
+            <th scope="col">Zaman</th>
+            <th scope="col">Değiştiren</th>
+            <th scope="col">Öğrenci</th>
+            <th scope="col">Eski değer</th>
+            <th scope="col">Yeni değer</th>
+            <th scope="col">Gerekçe</th>
+          </tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+      <div class="q-card__footer" id="auditPager" hidden>
+        <span data-pager-info></span>
+        <div class="q-btn-row">
+          <button class="q-btn q-btn--sm" type="button" data-pager-prev>Önceki</button>
+          <button class="q-btn q-btn--sm" type="button" data-pager-next>Sonraki</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="toastHost" class="q-toast-host" aria-live="polite" aria-atomic="true"></div>
+
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js?v=32"></script>
+<script src="assets/js/auth.js?v=35"></script>
+<script src="assets/js/security.js?v=35"></script>
+</body>
+</html>

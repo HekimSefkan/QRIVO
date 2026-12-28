@@ -39,6 +39,10 @@ Open **http://127.0.0.1:8000/panel/** (not `:8080`) and sign in as the teacher.
 2. Scan again: refused.
 3. Set another student to **GEÇ** with a reason: source becomes **MANUEL**.
 4. **YOKLAMAYI KAPAT**: everyone still waiting becomes **YOK**.
+5. As the teacher, open **http://127.0.0.1:8000/panel/security.html**: "Bu sayfayı görüntüleme yetkiniz yok".
+6. Open the same address in a **new tab** and sign in as the admin: the security
+   console, with the refused scan from step 2 and the change from step 3. Each tab
+   has its own login, so the teacher stays signed in. Reload it to see new events.
 
 Leave 15 minutes between rehearsing step 2 and the real demo, or rehearse it with
 `student12`. The risk engine remembers a refused scan for 15 minutes and may hold
@@ -50,7 +54,7 @@ that student's next scan for review.
 | --- | --- |
 | Teacher | `teacher1@qrivo.local` |
 | Student (phone) | `student01@qrivo.local` (`student02` … `student12` also work) |
-| Admin | `superadmin@qrivo.local` |
+| Admin (security console) | `admin@qrivo.local` |
 
 One password for all of them: the value of `SEED_DEFAULT_PASSWORD` in
 `backend/.env`. It is not written here because this repository is public.

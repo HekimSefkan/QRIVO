@@ -74,4 +74,77 @@ final class UserRepository extends BaseRepository
 
         return array_column($rows, 'name');
     }
+
+    /**
+     * Names for a set of user ids, for display beside log rows. Deleted accounts
+     * are included on purpose: an audit trail must still say who acted. Only
+     * display columns are selected, never the password hash.
+     *
+     * @param list<int> $userIds
+     * @return array<int, array{name: string, email: string}>
+     */
+    public function displayNames(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+        [$in, $bindings] = $this->idList($userIds);
+
+        $out = [];
+        foreach ($this->db->fetchAll(
+            "SELECT `id`, `first_name`, `last_name`, `email` FROM `users` WHERE `id` IN ({$in})",
+            $bindings,
+        ) as $row) {
+            $out[(int) $row['id']] = [
+                'name'  => trim($row['first_name'] . ' ' . $row['last_name']),
+                'email' => (string) $row['email'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Names for a set of `students.id` values, deleted students included.
+     *
+     * @param list<int> $studentIds
+     * @return array<int, array{name: string, student_number: string}>
+     */
+    public function studentDisplayNames(array $studentIds): array
+    {
+        if ($studentIds === []) {
+            return [];
+        }
+        [$in, $bindings] = $this->idList($studentIds);
+
+        $out = [];
+        foreach ($this->db->fetchAll(
+            "SELECT s.`id`, s.`student_number`, u.`first_name`, u.`last_name`
+               FROM `students` s
+               JOIN `users` u ON u.`id` = s.`user_id`
+              WHERE s.`id` IN ({$in})",
+            $bindings,
+        ) as $row) {
+            $out[(int) $row['id']] = [
+                'name'           => trim($row['first_name'] . ' ' . $row['last_name']),
+                'student_number' => (string) $row['student_number'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return array{0: string, 1: array<string, int>}
+     */
+    private function idList(array $ids): array
+    {
+        $bindings = [];
+        foreach (array_values(array_unique($ids)) as $i => $id) {
+            $bindings["id{$i}"] = $id;
+        }
+
+        return [':' . implode(', :', array_keys($bindings)), $bindings];
+    }
 }

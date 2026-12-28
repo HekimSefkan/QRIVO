@@ -176,6 +176,23 @@ final class RiskScoringService extends BaseService implements RiskEvaluatorInter
         );
     }
 
+    /**
+     * The policy currently in force, so a reader can see how a score adds up.
+     * Read-only; scoring itself does not use this method.
+     *
+     * @return array{weights: array<string, int>, thresholds: array<string, int>}
+     */
+    public function describePolicy(): array
+    {
+        $policy  = $this->policy();
+        $weights = [];
+        foreach (RiskSignal::all() as $signal) {
+            $weights[$signal->value] = $policy->weightFor($signal);
+        }
+
+        return ['weights' => $weights, 'thresholds' => $policy->thresholds()];
+    }
+
     // ─── policy resolution (system_settings → config/risk.php → defaults) ─────
 
     private function policy(): RiskPolicy

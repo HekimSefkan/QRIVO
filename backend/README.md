@@ -434,10 +434,19 @@ Read (admin, paginated + filtered, newest first):
 |--------|----------|------|
 | `GET` | `/api/v1/admin/security-events` | `security.event.view` |
 | `GET` | `/api/v1/admin/audit-logs` | `audit.log.view` |
+| `GET` | `/api/v1/admin/security-summary` | `security.event.view` |
+| `GET` | `/api/v1/admin/risk-assessments` | `security.event.view` |
 
 `security-events` filters: `event_type`, `severity`, `user_id`,
 `attendance_session_id`, `from`, `to`. `audit-logs` filters: `event_type`,
-`actor_user_id`, `target_entity`, `target_id`, `from`, `to`.
+`actor_user_id`, `target_entity`, `target_id`, `from`, `to`. Rows carry the user,
+actor and student names beside the ids.
+
+`security-summary` returns counts only: events of the last 24 hours by severity,
+pending reviews, and failed logins, replay attempts and events per day for the
+last 14 days. `risk-assessments` filters: `risk_level`, `min_score`; each row lists
+its signals with the points they added, or `null` points when the configured
+weights no longer reproduce the stored score.
 
 ### Attendance reporting (PROJECT_SPECIFICATION.md §6.16)
 

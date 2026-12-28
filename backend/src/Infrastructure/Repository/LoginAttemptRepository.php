@@ -53,4 +53,13 @@ final class LoginAttemptRepository extends BaseRepository
     {
         $this->insert('login_attempts', $data);
     }
+
+    /** All failed logins since a cutoff, for the security console summary. */
+    public function countFailuresSince(string $since): int
+    {
+        return (int) ($this->db->fetchOne(
+            'SELECT COUNT(*) AS cnt FROM `login_attempts` WHERE `success` = 0 AND `created_at` >= :since',
+            ['since' => $since],
+        )['cnt'] ?? 0);
+    }
 }

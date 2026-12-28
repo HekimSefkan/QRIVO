@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QRIVO — Giriş</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/bootstrap.min.css">
   <link rel="stylesheet" href="assets/css/tokens.css?v=32">
-  <link rel="stylesheet" href="assets/css/components.css?v=32">
+  <link rel="stylesheet" href="assets/css/components.css?v=35">
   <script src="assets/js/theme.js?v=32"></script>
 </head>
 <body>
@@ -66,7 +67,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/ui.js?v=32"></script>
-<script src="assets/js/auth.js"></script>
+<script src="assets/js/auth.js?v=35"></script>
 <script>
 (function () {
   'use strict';
@@ -97,7 +98,7 @@
 
   // Already signed in? Skip the form.
   if (window.QrivoApi.isAuthenticated()) {
-    window.location.replace('dashboard.html');
+    window.location.replace(window.QrivoAuth.homeFor(window.QrivoApi.currentUser()));
     return;
   }
 
@@ -116,14 +117,11 @@
     window.QrivoUi.setBusy(loginBtn, true, 'Giriş yapılıyor…');
 
     window.QrivoApi.login(email, password).then(function (data) {
-      var roles = (data.user && data.user.roles) || [];
       var next = new URLSearchParams(window.location.search).get('next');
       // Routing convenience only — the server still authorizes every request.
-      var target = next && /^[a-z_]+\.html$/.test(next) ? next : 'dashboard.html';
-      if (roles.indexOf('TEACHER') === -1 && roles.indexOf('SUPER_ADMIN') === -1 && roles.indexOf('ADMIN') === -1) {
-        target = 'dashboard.html';
-      }
-      window.location.href = target;
+      window.location.href = window.QrivoAuth.isTeacher(data.user) && next && /^[a-z_]+\.html$/.test(next)
+        ? next
+        : window.QrivoAuth.homeFor(data.user);
     }).catch(function (error) {
       // Render exactly what the API said — no security detail is inferred here.
       showError(error.message);
