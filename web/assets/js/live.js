@@ -183,6 +183,7 @@
     nodes.closeBtn.disabled = !active;
     nodes.cancelBtn.disabled = !active;
     nodes.bulkBar.classList.toggle('d-none', !active);
+    if (!active) tickRemaining();   // the timer has stopped, so clear its last value here
   }
 
   /** Course/class/room names are not in the live payload — take them from the
@@ -496,11 +497,13 @@
   }
 
   function tickRemaining() {
-    if (state.remaining === null || state.remaining === undefined) {
+    // A closed or cancelled session has no time left, whatever its planned end was.
+    var active = state.session && state.session.status === 'ACTIVE';
+    if (!active || state.remaining === null || state.remaining === undefined) {
       nodes.remaining.textContent = '—';
       return;
     }
-    if (state.session && state.session.status === 'ACTIVE' && state.remaining > 0) state.remaining -= 1;
+    if (state.remaining > 0) state.remaining -= 1;
     nodes.remaining.textContent = window.QrivoUi.seconds(state.remaining);
   }
 

@@ -9,6 +9,12 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Fixed (Web Client — Live Attendance — Phase 37)
+
+- **Time left on a finished session.** "Kalan süre" kept the hours to the planned
+  end after a close or cancel. It now shows "—" at once, also after a reload and
+  when the session was ended from another device.
+
 ### Added (Jury Screenshots — Phase 36)
 
 - `docs/presentation/screenshots/`: nine screenshots of the panel for the jury
