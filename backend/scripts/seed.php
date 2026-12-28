@@ -15,7 +15,9 @@ declare(strict_types=1);
  *
  * ATTENDANCE HISTORY IS REPLACED ON EVERY RUN. All attendance sessions of the demo
  * class — rehearsals included — are deleted with their records, challenges and
- * risk rows, then rebuilt (see _demo_history.php). Accounts are never changed.
+ * risk rows, then rebuilt (see _demo_history.php). Manual changes made in those
+ * sessions stay in the audit trail, except the ones without a reason. Accounts are
+ * never changed.
  *
  * Safety rules enforced here:
  *   - refuses to run unless APP_ENV=local
@@ -445,6 +447,9 @@ $history = qrivo_demo_write_history($pdo, $dataset, [
 ]);
 
 qrivo_ok("removed {$history['removed']} old session(s)" . ($history['closed'] > 0 ? ", closed {$history['closed']} active session(s) of other classes" : ''));
+if ($history['unexplained'] > 0) {
+    qrivo_ok("removed {$history['unexplained']} rehearsal change(s) without a reason from the audit trail");
+}
 qrivo_ok("created {$history['sessions']} closed session(s), {$history['records']} attendance record(s)");
 qrivo_ok("created {$history['risks']} risk assessment(s), {$history['events']} security event(s)");
 

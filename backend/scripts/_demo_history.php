@@ -197,12 +197,14 @@ function qrivo_demo_risk(array $signals): array
  * Replace all attendance history of the demo class. Runs in one transaction: it
  * either completes or leaves the database as it was.
  *
- * Audit and security rows written by the running system are kept. Only rows this
- * seeder added earlier are replaced.
+ * Audit and security rows written by the running system are kept, and rows this
+ * seeder added earlier are replaced. One exception: a manual change made without a
+ * reason, in a rehearsal session that no longer exists, is removed. A reason is never
+ * written in afterwards: that would falsify what the teacher really recorded.
  *
  * @param array<string, mixed> $dataset
  * @param array{now:DateTimeImmutable, class_id:int, term_id:int, courses:array<string, array<string, int>>, students:list<array{id:int, user_id:int}>, emails:list<string>, uuid:callable():string} $ctx
- * @return array{removed:int, closed:int, sessions:int, records:int, risks:int, events:int}
+ * @return array{removed:int, unexplained:int, closed:int, sessions:int, records:int, risks:int, events:int}
  */
 function qrivo_demo_write_history(PDO $pdo, array $dataset, array $ctx): array
 {
@@ -236,7 +238,7 @@ function qrivo_demo_write_history(PDO $pdo, array $dataset, array $ctx): array
         ]);
     };
 
-    $done  = ['removed' => 0, 'closed' => 0, 'sessions' => 0, 'records' => 0, 'risks' => 0, 'events' => 0];
+    $done  = ['removed' => 0, 'unexplained' => 0, 'closed' => 0, 'sessions' => 0, 'records' => 0, 'risks' => 0, 'events' => 0];
     $event = static function (string $type, string $severity, ?int $user, ?int $session, string $ip, array $details, string $at) use ($insert, $json, &$done): void {
         $insert('security_events', [
             'event_type'            => $type,
@@ -277,6 +279,14 @@ function qrivo_demo_write_history(PDO $pdo, array $dataset, array $ctx): array
             $pdo->prepare("DELETE FROM `{$table}` WHERE `user_agent` = :ua")->execute(['ua' => QRIVO_DEMO_USER_AGENT]);
         }
         $pdo->exec("DELETE FROM `audit_logs` WHERE JSON_CONTAINS_PATH(`new_value`, 'one', '$.demo_seed')");
+        $done['unexplained'] = (int) $pdo->exec(
+            "DELETE FROM `audit_logs`
+              WHERE `event_type` = 'ATTENDANCE_STATUS_CHANGED'
+                AND TRIM(COALESCE(`reason`, '')) = ''
+                AND JSON_EXTRACT(`new_value`, '$.attendance_session_id') IS NOT NULL
+                AND CAST(JSON_UNQUOTE(JSON_EXTRACT(`new_value`, '$.attendance_session_id')) AS UNSIGNED)
+                    NOT IN (SELECT `id` FROM `attendance_sessions`)"
+        );
 
         // ── past sessions ───────────────────────────────────────────────────
         $latestSession = [];   // course code => id of its most recent session

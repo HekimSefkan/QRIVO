@@ -9,6 +9,13 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Changed (Demo Seed: Audit Trail — Phase 38)
+
+- The demo seed removes manual attendance changes that have no reason, once their
+  rehearsal session is deleted. Changes with a reason stay. No reason is ever
+  written in afterwards, because that would falsify the audit trail.
+- Jury screenshot 05 is taller and now includes the first five security events.
+
 ### Fixed (Web Client — Live Attendance — Phase 37)
 
 - **Time left on a finished session.** "Kalan süre" kept the hours to the planned
