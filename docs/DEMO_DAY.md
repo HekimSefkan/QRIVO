@@ -39,9 +39,8 @@ Open **http://127.0.0.1:8000/panel/** (not `:8080`) and sign in as the teacher.
 
 1. **YOKLAMA BAŞLAT**, then scan the QR with the phone. The row turns **VAR / QR** in about 3 seconds.
 2. Scan again: refused.
-3. Set another student to **GEÇ** and **type a reason**: source becomes **MANUEL**.
-   The reason is optional, so an empty one shows as "gerekçe yazılmamış" in step 6.
-   This also applies to **Bekleyenleri VAR/YOK yap**.
+3. Set another student to **GEÇ**. Press **Değiştir** with no reason first: it is
+   refused. Then type a reason: source becomes **MANUEL**.
 4. **YOKLAMAYI KAPAT**: everyone still waiting becomes **YOK**.
 5. As the teacher, open **http://127.0.0.1:8000/panel/security.html**: "Bu sayfayı görüntüleme yetkiniz yok".
 6. Open the same address in a **new tab** and sign in as the admin: the security

@@ -9,6 +9,16 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Changed (Manual Attendance: Reason Required — Phase 39)
+
+- **A manual attendance change now needs a reason.** The server refuses an empty
+  one, or one made only of spaces or invisible characters, with HTTP 422, and
+  writes nothing. The check runs after ownership and membership, so an
+  unauthorized attempt is still refused and logged as before.
+- The panel's change dialog and both bulk actions say "Gerekçe (zorunlu)" and stay
+  open with a message until a reason is typed. Cancelling a session keeps its
+  optional reason.
+
 ### Changed (Demo Seed: Audit Trail — Phase 38)
 
 - The demo seed removes manual attendance changes that have no reason, once their

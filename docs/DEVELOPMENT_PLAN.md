@@ -420,7 +420,7 @@ Permission names are derived from PROJECT_SPECIFICATION.md §6.
 - [x] Teacher can override a QR-submitted status
 - [x] State transitions with audit logging — every change writes an `audit_logs`
       row (`ATTENDANCE_STATUS_CHANGED`) carrying **actor, target, previous state,
-      new state, timestamp, reason (when given), ip** — plus `teacher_id` /
+      new state, timestamp, reason (required since Phase 39), ip** — plus `teacher_id` /
       `student_id` / `attendance_session_id` per the spec's audit-data table
 - [x] Student self-modification blocked — at step 2 (students never hold
       `attendance.record.update`) **and** step 3 (only the owning teacher passes),

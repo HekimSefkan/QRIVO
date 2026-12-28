@@ -107,6 +107,16 @@ final class ManualAttendanceRoutesTest extends TestCase
         $this->assertSame(422, $this->patch([], $token)->getStatusCode());
     }
 
+    public function test_missing_reason_422_and_nothing_changes(): void
+    {
+        $token = $this->issueToken($this->ids['teacherUserId']);
+        foreach ([['status' => 'PRESENT'], ['status' => 'PRESENT', 'reason' => '   ']] as $body) {
+            $this->assertSame(422, $this->patch($body, $token)->getStatusCode());
+        }
+        $this->assertSame('WAITING', $this->pdo->query("SELECT status FROM attendance_records WHERE student_id={$this->ids['studentId']}")->fetch()['status']);
+        $this->assertSame(0, (int) $this->pdo->query("SELECT COUNT(*) c FROM audit_logs WHERE event_type='ATTENDANCE_STATUS_CHANGED'")->fetch()['c']);
+    }
+
     public function test_student_not_in_session_404(): void
     {
         $token = $this->issueToken($this->ids['teacherUserId']);

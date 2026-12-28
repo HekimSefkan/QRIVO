@@ -184,7 +184,7 @@ All administrative and state-changing actions must be audited:
 
 | Audit Category | Fields |
 |---------------|--------|
-| Attendance changes | Actor, target, old state, new state, reason, timestamp |
+| Attendance changes | Actor, target, old state, new state, reason (required for manual changes), timestamp |
 | Administrative actions | Actor, action, target entity, timestamp |
 | Security events | Event type, actor, details, IP, timestamp |
 

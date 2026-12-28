@@ -222,6 +222,8 @@ Backend validation:
 
 Audit data: `teacher_id`, `student_id`, `attendance_id`, `old_status`, `new_status`, `reason`, `timestamp`, `ip`
 
+The `reason` is required; a change without one is refused with HTTP 422.
+
 Teacher can override QR-submitted status. Student cannot modify own status.
 
 ### 6.10 Attendance Close/Cancel

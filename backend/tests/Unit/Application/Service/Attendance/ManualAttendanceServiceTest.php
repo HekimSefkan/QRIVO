@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QRIVO\Tests\Unit\Application\Service\Attendance;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use QRIVO\Application\Service\Attendance\ManualAttendanceService;
 use QRIVO\Domain\Contract\LoggerInterface;
@@ -72,7 +73,7 @@ final class ManualAttendanceServiceTest extends TestCase
 
     public function test_marks_waiting_student_present(): void
     {
-        $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'PRESENT']);
+        $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'PRESENT', 'reason' => 'Roll call']);
 
         $this->assertSame('WAITING', $out['previous_status']);
         $this->assertSame('PRESENT', $out['status']);
@@ -100,7 +101,7 @@ final class ManualAttendanceServiceTest extends TestCase
     public function test_teacher_can_resolve_pending_review(): void
     {
         $this->pdo->exec("UPDATE attendance_records SET status='PENDING_REVIEW' WHERE student_id={$this->ids['studentId']}");
-        $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'EXCUSED']);
+        $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'EXCUSED', 'reason' => 'Roll call']);
         $this->assertSame('PENDING_REVIEW', $out['previous_status']);
         $this->assertSame('EXCUSED', $out['status']);
     }
@@ -110,7 +111,7 @@ final class ManualAttendanceServiceTest extends TestCase
         foreach (['ABSENT', 'LATE', 'EXCUSED', 'PRESENT', 'WAITING'] as $target) {
             // reset to a different state first
             $this->pdo->exec("UPDATE attendance_records SET status='" . ($target === 'WAITING' ? 'PRESENT' : 'WAITING') . "' WHERE student_id={$this->ids['studentId']}");
-            $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => $target]);
+            $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => $target, 'reason' => 'Roll call']);
             $this->assertSame($target, $out['status']);
         }
     }
@@ -145,15 +146,42 @@ final class ManualAttendanceServiceTest extends TestCase
         $this->assertSame('LATE', $new['new_status']);
     }
 
-    public function test_reason_is_null_in_audit_when_not_provided(): void
+    /** @return iterable<string, array{array<string, mixed>}> */
+    public static function missingReasons(): iterable
     {
-        $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'ABSENT']);
-        $this->assertNull($this->lastAudit()['reason']);
+        yield 'absent'             => [[]];
+        yield 'null'               => [['reason' => null]];
+        yield 'empty'              => [['reason' => '']];
+        yield 'spaces'             => [['reason' => "  \t\n "]];
+        yield 'non-breaking space' => [['reason' => "\u{00A0}\u{00A0}"]];
+        yield 'zero-width space'   => [['reason' => "\u{200B}"]];
+        yield 'not a string'       => [['reason' => 5]];
+    }
+
+    /** @param array<string, mixed> $reason */
+    #[DataProvider('missingReasons')]
+    public function test_a_change_without_a_reason_is_refused_and_leaves_no_trace(array $reason): void
+    {
+        try {
+            $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'ABSENT'] + $reason);
+            $this->fail('expected ValidationException');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('reason', $e->getErrors());
+        }
+        $this->assertSame('WAITING', $this->record()['status']);
+        $this->assertSame('SYSTEM', $this->record()['source']);
+        $this->assertSame(0, (int) $this->pdo->query('SELECT COUNT(*) c FROM audit_logs')->fetch()['c']);
+    }
+
+    public function test_the_reason_is_trimmed_and_keeps_turkish_text(): void
+    {
+        $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'LATE', 'reason' => '  Derse geç geldi.  ']);
+        $this->assertSame('Derse geç geldi.', $this->lastAudit()['reason']);
     }
 
     public function test_update_and_audit_are_atomic(): void
     {
-        $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'PRESENT']);
+        $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'PRESENT', 'reason' => 'Roll call']);
         $this->assertSame(1, (int) $this->pdo->query("SELECT COUNT(*) c FROM audit_logs WHERE event_type='ATTENDANCE_STATUS_CHANGED'")->fetch()['c']);
         $this->assertSame('PRESENT', $this->record()['status']);
     }
@@ -277,7 +305,7 @@ final class ManualAttendanceServiceTest extends TestCase
     public function test_closed_session_still_allows_manual_resolution(): void
     {
         $this->pdo->exec("UPDATE attendance_sessions SET status='CLOSED' WHERE id={$this->session['id']}");
-        $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'ABSENT']);
+        $out = $this->service()->updateStudentStatus($this->teacher(), $this->session['id'], $this->ids['studentId'], ['status' => 'ABSENT', 'reason' => 'Roll call']);
         $this->assertSame('ABSENT', $out['status']);
     }
 }

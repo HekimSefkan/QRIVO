@@ -125,7 +125,11 @@
     window.setTimeout(function () { node.remove(); }, 6000);
   }
 
-  /** Promise-based confirmation dialog (bulk actions and destructive actions). */
+  /**
+   * Promise-based confirmation dialog (bulk actions and destructive actions).
+   * `reason: true` offers a reason field; `reason: 'required'` does not close
+   * without one. The server enforces the same rule on its own.
+   */
   function confirmDialog(opts) {
     return new Promise(function (resolve) {
       var modalEl = document.getElementById('confirmModal');
@@ -143,6 +147,19 @@
       reasonWrap.classList.toggle('d-none', !opts.reason);
       reasonInput.value = '';
 
+      var required = opts.reason === 'required';
+      var reasonLabel = reasonWrap.querySelector('label');
+      var reasonError = reasonWrap.querySelector('[data-confirm-reason-error]');
+      if (opts.reason) reasonLabel.textContent = required ? 'Gerekçe (zorunlu)' : 'Gerekçe (isteğe bağlı)';
+      reasonInput.required = required;
+      markMissing(false);
+
+      function markMissing(missing) {
+        if (missing) reasonInput.setAttribute('aria-invalid', 'true');
+        else reasonInput.removeAttribute('aria-invalid');
+        if (reasonError) reasonError.hidden = !missing;
+      }
+
       var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
       var settled = false;
 
@@ -150,17 +167,28 @@
         if (settled) return;
         settled = true;
         okBtn.removeEventListener('click', onOk);
+        reasonInput.removeEventListener('input', onInput);
+        modalEl.removeEventListener('shown.bs.modal', onShown);
         modalEl.removeEventListener('hidden.bs.modal', onHide);
         resolve(result);
       }
       function onOk() {
         var value = opts.reason ? reasonInput.value.trim() : true;
+        if (required && !value) {
+          markMissing(true);
+          reasonInput.focus();
+          return;
+        }
         modal.hide();
         done(opts.reason ? { reason: value } : true);
       }
       function onHide() { done(false); }
+      function onInput() { if (reasonInput.value.trim()) markMissing(false); }
+      function onShown() { if (required) reasonInput.focus(); }
 
       okBtn.addEventListener('click', onOk);
+      reasonInput.addEventListener('input', onInput);
+      modalEl.addEventListener('shown.bs.modal', onShown);
       modalEl.addEventListener('hidden.bs.modal', onHide);
       modal.show();
     });

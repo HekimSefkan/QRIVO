@@ -149,10 +149,11 @@ student list. On tablet/mobile the DOM order gives the required stacking:
   timestamp, and a status selector.
 - **Search** (server-side, name or number), **student-number filter**
   (client-side narrowing) and a **status filter** (server-side).
-- Changing a status opens a confirmation dialog with a **Gerekçe** field, then
+- Changing a status opens a confirmation dialog with a required **Gerekçe** field, then
   `PATCH /teacher/attendance/{id}/student/{studentId}`. The reason is written to
   `audit_logs`. On failure the control rolls back and the API's message is shown.
-- **Bulk actions** ("Bekleyenleri YOK/VAR yap") require confirmation and issue one
+- **Bulk actions** ("Bekleyenleri YOK/VAR yap") require confirmation and a
+  reason (written to every student's record), and issue one
   independent, individually-audited `PATCH` per student.
 
 **Polling (AD-010)** — the specification's own fallback, since the frozen stack

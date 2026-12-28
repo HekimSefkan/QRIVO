@@ -173,7 +173,8 @@
         <div class="q-dialog__reason d-none" data-confirm-reason-wrap>
           <label for="confirmReason" class="q-label">Gerekçe</label>
           <input type="text" class="q-input" id="confirmReason" data-confirm-reason maxlength="500"
-                 placeholder="Örn: Derse geç geldi">
+                 placeholder="Örn: Derse geç geldi" aria-describedby="confirmReasonError">
+          <p class="q-note q-note--danger" id="confirmReasonError" data-confirm-reason-error role="alert" hidden>Değişikliği kaydetmek için bir gerekçe yazın.</p>
           <p class="q-note">Gerekçe denetim kaydına yazılır.</p>
         </div>
       </div>
@@ -191,9 +192,9 @@
 <script src="vendor/qrcode.min.js"></script>
 <script src="assets/js/config.js"></script>
 <script src="assets/js/api.js"></script>
-<script src="assets/js/ui.js?v=32"></script>
+<script src="assets/js/ui.js?v=36"></script>
 <script src="assets/js/auth.js?v=35"></script>
 <script src="assets/js/qr-countdown.js?v=32"></script>
-<script src="assets/js/live.js?v=35"></script>
+<script src="assets/js/live.js?v=36"></script>
 </body>
 </html>

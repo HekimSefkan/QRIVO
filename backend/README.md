@@ -241,7 +241,7 @@ get a generic message (detail → `security_events`).
 
 **Manual attendance (ATTENDANCE_ALGORITHM.md §6, `attendance.record.update`):**
 `PATCH /api/v1/teacher/attendance/{attendanceId}/student/{studentId}`
-(`attendanceId` = session id, `studentId` = `students.id`, body `{status, reason?}`)
+(`attendanceId` = session id, `studentId` = `students.id`, body `{status, reason}`; an empty reason is refused with 422)
 runs the 8-step sequence (ownership, membership, status + transition validation)
 and updates the record (`source = MANUAL`) + writes a full `audit_logs` entry —
 in one transaction. Students never hold this permission and can never modify

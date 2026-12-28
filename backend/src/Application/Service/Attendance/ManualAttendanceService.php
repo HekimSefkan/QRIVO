@@ -28,7 +28,8 @@ use QRIVO\Infrastructure\Repository\RelationshipRepository;
  *   3 Attendance ownership ........ the caller must be the TEACHER who owns the session
  *   4 Student membership .......... the student must be enrolled in the session's class
  *   5 Status validation .......... body status ∈ {WAITING, PRESENT, ABSENT, LATE, EXCUSED}
- *   6 State transition validation . session must not be CANCELLED; new status ≠ current
+ *   6 State transition validation . session must not be CANCELLED; new status ≠ current;
+ *                                   a reason must be given
  *   7 Update ..................... status + source=MANUAL + marked_at, in a transaction
  *   8 Audit log ................. actor, target, old/new state, timestamp, reason, ip
  *
@@ -50,7 +51,7 @@ final class ManualAttendanceService extends BaseService
 
     /**
      * @param array<string, mixed> $actor
-     * @param array<string, mixed> $input  { status, reason? }
+     * @param array<string, mixed> $input  { status, reason }
      * @return array<string, mixed>
      */
     public function updateStudentStatus(
@@ -68,9 +69,7 @@ final class ManualAttendanceService extends BaseService
         ]);
 
         $newStatus = strtoupper(trim((string) $input['status']));
-        $reason    = isset($input['reason']) && is_string($input['reason']) && trim($input['reason']) !== ''
-            ? trim($input['reason'])
-            : null;
+        $reason    = trim((string) ($input['reason'] ?? ''));
 
         // Step 5 — status validation.
         $status = AttendanceStatus::tryFrom($newStatus);
@@ -149,6 +148,16 @@ final class ManualAttendanceService extends BaseService
             ]);
         }
 
+        // Step 6 — the reason is mandatory audit data (ATTENDANCE_ALGORITHM.md §6).
+        // Checked last on purpose: a caller who fails ownership or membership must be
+        // refused and logged for that, not turned away earlier by a form error.
+        // The pattern also refuses text made only of spaces or invisible characters.
+        if (preg_match('/[^\s\p{C}]/u', $reason) !== 1) {
+            throw new ValidationException('A reason is required to change attendance manually.', [
+                'reason' => ['The reason field is required.'],
+            ]);
+        }
+
         $marked = $at->format('Y-m-d H:i:s');
 
         // Steps 7 + 8 — update and audit, atomically (CONSTRAINTS.md §6).
@@ -187,7 +196,7 @@ final class ManualAttendanceService extends BaseService
                     'new_status'            => $status->value,
                     'marked_at'             => $at->format('c'), // timestamp
                 ],
-                $reason,                                         // reason (where specified)
+                $reason,                                         // reason (mandatory)
                 $this->ip($actor),                              // ip
             );
         });

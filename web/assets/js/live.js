@@ -318,17 +318,14 @@
         + window.QrivoUi.statusLabel(previous) + ' → ' + window.QrivoUi.statusLabel(nextStatus),
       confirmText: 'Değiştir',
       variant: 'primary',
-      reason: true
+      reason: 'required'
     }).then(function (result) {
       if (!result) { select.value = previous; return; }
 
       select.disabled = true;
-      var body = { status: nextStatus };
-      if (result.reason) body.reason = result.reason;
-
       window.QrivoApi.patch(
         '/teacher/attendance/' + sessionId + '/student/' + student.student_id,
-        body
+        { status: nextStatus, reason: result.reason }
       ).then(function (res) {
         window.QrivoUi.toast(
           student.student_number + ' → ' + window.QrivoUi.statusLabel(res.data.status),
@@ -365,7 +362,7 @@
         + ' olarak işaretlenecek. Bu işlem her öğrenci için denetim kaydı oluşturur.',
       confirmText: window.QrivoUi.statusLabel(target) + ' yap',
       variant: target === 'ABSENT' ? 'danger' : 'success',
-      reason: true
+      reason: 'required'
     }).then(function (result) {
       if (!result) return;
 
@@ -377,10 +374,9 @@
 
       waiting.forEach(function (student) {
         chain = chain.then(function () {
-          var body = { status: target };
-          if (result.reason) body.reason = result.reason;
           return window.QrivoApi.patch(
-            '/teacher/attendance/' + sessionId + '/student/' + student.student_id, body
+            '/teacher/attendance/' + sessionId + '/student/' + student.student_id,
+            { status: target, reason: result.reason }
           ).then(function () { ok++; }, function (error) { failed++; lastError = error; });
         });
       });

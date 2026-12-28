@@ -197,7 +197,7 @@ Teacher can **override** QR-submitted status.
 | `attendance_id` | Which attendance session |
 | `old_status` | Previous status |
 | `new_status` | New status |
-| `reason` | Reason for change |
+| `reason` | Reason for change. **Required:** a change without one is refused with HTTP 422 and nothing is written (project owner's decision, 2026-12-28) |
 | `timestamp` | When the change occurred |
 | `ip` | Request IP address |
 
