@@ -128,4 +128,26 @@ return [
     // A run of wrong passwords against one account that the demo itself never uses,
     // from an address reserved for documentation (RFC 5737), two evenings ago.
     'login_streak' => ['student' => 10, 'ip' => '203.0.113.45', 'days_ago' => 2, 'time' => '22:14:05'],
+
+    /*
+     * An ordinary evening before the seed day, so the "last 24 hours" of the security
+     * console is not empty on the morning of a demo. Type, severity and details are
+     * what the application itself records for these situations. The actor is either a
+     * `student` or the teacher of a course (`teacher_of`).
+     *
+     * Times stay between 18:00 and 23:00: later than 18:00 so they are still inside
+     * the 24 hours when today's lesson ends, earlier than 23:00 so they are over even
+     * if the seeder runs just after midnight. No QR event may be added here: the risk
+     * engine looks back at those when it scores a live scan.
+     */
+    'evening_events' => [
+        ['time' => '19:12:20', 'student' => 5, 'ip' => '198.51.100.27', 'type' => 'LOGIN_FAILURE', 'severity' => 'MEDIUM', 'details' => ['reason' => 'invalid_credentials']],
+        ['time' => '19:12:43', 'student' => 5, 'ip' => '198.51.100.27', 'type' => 'LOGIN_FAILURE', 'severity' => 'MEDIUM', 'details' => ['reason' => 'invalid_credentials']],
+        ['time' => '20:05:11', 'student' => 4, 'ip' => '198.51.100.64', 'type' => 'NEW_DEVICE', 'severity' => 'LOW', 'details' => ['stage' => 'login', 'reason' => 'new_device_fingerprint']],
+        ['time' => '20:48:36', 'student' => 7, 'ip' => '198.51.100.112', 'type' => 'UNAUTHORIZED_ACCESS', 'severity' => 'MEDIUM', 'details' => ['action' => 'view security events', 'actor_roles' => ['STUDENT'], 'required_permission' => 'security.event.view']],
+        // A teacher opened a colleague's session; `session_of` becomes its id.
+        ['time' => '21:26:02', 'teacher_of' => 'CENG305', 'ip' => '198.51.100.80', 'type' => 'IDOR_ATTEMPT', 'severity' => 'HIGH', 'details' => ['action' => 'view live attendance'], 'session_of' => 'CENG201'],
+        ['time' => '21:55:49', 'student' => 1, 'ip' => '198.51.100.31', 'type' => 'NEW_DEVICE', 'severity' => 'LOW', 'details' => ['stage' => 'login', 'reason' => 'new_device_fingerprint']],
+        ['time' => '22:17:30', 'student' => 6, 'ip' => '198.51.100.146', 'type' => 'SUSPICIOUS_DEVICE', 'severity' => 'MEDIUM', 'details' => ['stage' => 'login', 'reason' => 'multiple_active_sessions', 'active_sessions' => 6, 'ceiling' => 5]],
+    ],
 ];

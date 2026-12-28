@@ -31,6 +31,8 @@ Open **http://127.0.0.1:8000/panel/** (not `:8080`) and sign in as the teacher.
 - [ ] **Panel:** one lesson today, CENG201, 08:00–18:00, with **YOKLAMA BAŞLAT**
 - [ ] **Panel:** 20 oturum, katılım oranı %71, ten recent sessions, all **KAPATILDI**
 - [ ] **Raporlar → Sınıf:** 12 students, each with a different rate (%36 to %100)
+- [ ] **Security console** (new tab, admin): last 24 hours shows at least DÜŞÜK 2,
+      ORTA 4, YÜKSEK 1. These are seeded events from the previous evening.
 - [ ] Phone: signed in as the student
 
 ## 4. Show

@@ -176,6 +176,14 @@ function qrivo_demo_plan(array $dataset, DateTimeImmutable $now): array
     return $lessons;
 }
 
+/**
+ * The moment `$time` on the day `$daysAgo` days before `$now`.
+ */
+function qrivo_demo_moment(DateTimeImmutable $now, int $daysAgo, string $time): DateTimeImmutable
+{
+    return new DateTimeImmutable($now->modify("-{$daysAgo} days")->format('Y-m-d') . ' ' . $time, $now->getTimezone());
+}
+
 /** Score signals exactly as the risk engine does with its default policy. */
 function qrivo_demo_risk(array $signals): array
 {
@@ -271,6 +279,7 @@ function qrivo_demo_write_history(PDO $pdo, array $dataset, array $ctx): array
         $pdo->exec("DELETE FROM `audit_logs` WHERE JSON_CONTAINS_PATH(`new_value`, 'one', '$.demo_seed')");
 
         // ── past sessions ───────────────────────────────────────────────────
+        $latestSession = [];   // course code => id of its most recent session
         foreach (qrivo_demo_plan($dataset, $ctx['now']) as $n => $lesson) {
             $course  = $ctx['courses'][$lesson['course']];
             $teacher = $course['teacher_user_id'];
@@ -294,6 +303,7 @@ function qrivo_demo_write_history(PDO $pdo, array $dataset, array $ctx): array
                 'updated_at'       => $sql($closed),
             ]);
             $done['sessions']++;
+            $latestSession[$lesson['course']] = $sessionId;
 
             $audit('ATTENDANCE_SESSION_STARTED', $teacher, 'attendance_session', $sessionId, null, [
                 'class_id'         => $classId,
@@ -405,27 +415,47 @@ function qrivo_demo_write_history(PDO $pdo, array $dataset, array $ctx): array
             ], null, $laptop, $sql($closed));
         }
 
-        // ── failed login streak: ten wrong passwords, then the rate limit ───
-        $streak = $dataset['login_streak'];
-        $userId = $ctx['students'][$streak['student']]['user_id'];
-        $email  = $ctx['emails'][$streak['student']];
-        $first  = new DateTimeImmutable(
-            $ctx['now']->modify("-{$streak['days_ago']} days")->format('Y-m-d') . ' ' . $streak['time'],
-            $ctx['now']->getTimezone(),
-        );
-        for ($i = 0; $i < 10; $i++) {
-            $at = $sql($first->modify('+' . ($i * 7) . ' seconds'));
+        // A wrong password leaves two rows, as in AuthService.
+        $wrongPassword = static function (int $student, string $ip, string $at) use ($ctx, $insert, $event): void {
+            $userId = $ctx['students'][$student]['user_id'];
+            $email  = $ctx['emails'][$student];
             $insert('login_attempts', [
                 'user_id'         => $userId,
                 'email_attempted' => $email,
-                'ip_address'      => $streak['ip'],
+                'ip_address'      => $ip,
                 'user_agent'      => QRIVO_DEMO_USER_AGENT,
                 'success'         => 0,
                 'created_at'      => $at,
             ]);
-            $event('LOGIN_FAILURE', 'MEDIUM', $userId, null, $streak['ip'], ['reason' => 'invalid_credentials', 'email' => $email], $at);
+            $event('LOGIN_FAILURE', 'MEDIUM', $userId, null, $ip, ['reason' => 'invalid_credentials', 'email' => $email], $at);
+        };
+
+        // ── failed login streak: ten wrong passwords, then the rate limit ───
+        $streak = $dataset['login_streak'];
+        $email  = $ctx['emails'][$streak['student']];
+        $first  = qrivo_demo_moment($ctx['now'], $streak['days_ago'], $streak['time']);
+        for ($i = 0; $i < 10; $i++) {
+            $wrongPassword($streak['student'], $streak['ip'], $sql($first->modify('+' . ($i * 7) . ' seconds')));
         }
         $event('LOGIN_FAILURE', 'HIGH', null, null, $streak['ip'], ['reason' => 'rate_limited', 'email' => $email], $sql($first->modify('+70 seconds')));
+
+        // ── the evening before the seed day ─────────────────────────────────
+        foreach ($dataset['evening_events'] as $row) {
+            $at = $sql(qrivo_demo_moment($ctx['now'], 1, $row['time']));
+            if ($row['type'] === 'LOGIN_FAILURE') {
+                $wrongPassword($row['student'], $row['ip'], $at);
+                continue;
+            }
+
+            $userId = isset($row['student'])
+                ? $ctx['students'][$row['student']]['user_id']
+                : $ctx['courses'][$row['teacher_of']]['teacher_user_id'];
+            $details = $row['details'];
+            if (isset($row['session_of'])) {
+                $details['attendance_session_id'] = $latestSession[$row['session_of']];
+            }
+            $event($row['type'], $row['severity'], $userId, null, $row['ip'], $details, $at);
+        }
 
         $pdo->commit();
     } catch (Throwable $e) {

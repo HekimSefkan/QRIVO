@@ -247,7 +247,7 @@ Needs a **running server** and a seeded database. See §6.
 | Class | CENG-2A — **12 students enrolled**, each in all 4 courses |
 | Schedules | A normal weekly timetable; today it gives way to **CENG201, 08:00–18:00** |
 | History | 28 closed sessions over the last four weeks, 336 records, attendance from 36% to 100% per student |
-| Security | Risk assessments from LOW to BLOCKED, three replay attempts, one failed login streak (`student11`, two evenings ago) |
+| Security | Risk assessments from LOW to BLOCKED, three replay attempts, one failed login streak (`student11`, two evenings ago), seven mixed events on the previous evening. Seeded events carry the user agent `qrivo-demo-seed` |
 
 ### Accounts
 

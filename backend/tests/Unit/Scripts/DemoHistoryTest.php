@@ -7,6 +7,8 @@ namespace QRIVO\Tests\Unit\Scripts;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QRIVO\Application\Service\Security\RiskScoringService;
+use QRIVO\Domain\Enum\SecurityEventType;
 
 require_once __DIR__ . '/../../../scripts/_demo_history.php';
 
@@ -118,6 +120,45 @@ final class DemoHistoryTest extends TestCase
             ['accepted' => ['LOW', 'MEDIUM', 'MEDIUM'], 'resolved' => ['HIGH'], 'rejected' => ['HIGH'], 'blocked' => ['BLOCKED']],
             $levels,
         );
+    }
+
+    #[DataProvider('moments')]
+    public function testEveningEventsStayInTheLast24HoursUntilTheLessonEnds(string $moment): void
+    {
+        $now     = new DateTimeImmutable($moment);
+        $dataset = self::dataset();
+        $dayEnd  = new DateTimeImmutable($now->format('Y-m-d') . ' 18:00:00');
+
+        self::assertNotEmpty($dataset['evening_events']);
+        foreach ($dataset['evening_events'] as $event) {
+            $at = qrivo_demo_moment($now, 1, $event['time']);
+            self::assertGreaterThan($dayEnd->modify('-24 hours'), $at, $event['time']);
+            // Past the 15-minute look-back of the login rate limit and the risk engine.
+            self::assertLessThan($now->modify('-15 minutes'), $at, $event['time']);
+        }
+    }
+
+    public function testEveningEventsAreRealTypesAndCannotAffectALiveScan(): void
+    {
+        $dataset   = self::dataset();
+        $teacherOf = array_column($dataset['assignments'], 'teacher', 'course');
+        $riskTypes = (new \ReflectionClassConstant(RiskScoringService::class, 'HISTORY_MAP'))->getValue();
+        $severities = [];
+
+        foreach ($dataset['evening_events'] as $event) {
+            self::assertNotNull(SecurityEventType::tryFrom($event['type']), $event['type']);
+            self::assertArrayNotHasKey($event['type'], $riskTypes);
+            self::assertStringStartsWith('198.51.100.', $event['ip'], 'documentation addresses only (RFC 5737)');
+            self::assertTrue(isset($event['student']) xor isset($event['teacher_of']));
+            // student01 holds the phone in the demo and student12 is for rehearsing.
+            self::assertNotContains($event['student'] ?? null, [0, 11]);
+            if (isset($event['session_of'])) {
+                self::assertNotSame($teacherOf[$event['teacher_of']], $teacherOf[$event['session_of']]);
+            }
+            $severities[$event['severity']] = true;
+        }
+
+        self::assertEqualsCanonicalizing(['LOW', 'MEDIUM', 'HIGH'], array_keys($severities));
     }
 
     #[DataProvider('terms')]

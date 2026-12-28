@@ -9,6 +9,15 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Added (Demo Seed: Evening Events — Phase 35)
+
+- The demo seed adds seven security events on the evening before the seed day
+  (2 low, 4 medium, 1 high), so the 24-hour counts of the security console are not
+  empty on the morning of a demo. They stay inside the 24 hours until 18:00.
+- No QR event is among them, so they cannot raise the risk score of a live scan.
+  Like the other seeded events they carry the `qrivo-demo-seed` user agent and are
+  replaced on every run.
+
 ### Added (Security Console — Phase 34)
 
 - **`web/security.html`** — read-only page for ADMIN and SUPER_ADMIN: events of
