@@ -174,8 +174,9 @@ if ($PUBLIC_URL) {
     Say "  Phone uses    :  http://192.168.137.1:8000  (over the laptop hotspot)"
 }
 Say ""
-Say "  Teacher       :  teacher1@qrivo.local  /  Test1234!"
-Say "  Student       :  student01@qrivo.local /  Test1234!"
+Say "  Teacher       :  teacher1@qrivo.local"
+Say "  Student       :  student01@qrivo.local"
+Say "  Password      :  SEED_DEFAULT_PASSWORD in backend\.env"
 Say ""
 Say "  Stop everything with:  .\stop-qrivo.ps1"
 Say ""

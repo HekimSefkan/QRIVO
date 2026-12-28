@@ -25,6 +25,8 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 - Accounts and password hashes are never touched, and the password is not printed.
 - `docs/DEMO_DAY.md` is now a one-page checklist without the plaintext password;
   its background notes moved to `docs/DEMO_TROUBLESHOOTING.md`.
+- `start-qrivo.ps1` no longer contains or prints the demo password; it names the
+  setting in `backend/.env` instead.
 
 ### Fixed (Web Client — Live Attendance — Phase 32)
 
