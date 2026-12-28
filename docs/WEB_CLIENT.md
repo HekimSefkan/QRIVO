@@ -10,7 +10,7 @@ reports. Resolves `FINAL_AUDIT` **F-5** (web client never built) and **OQ-006**
 
 | Decision | Value |
 |---|---|
-| Markup / styling | HTML5 + CSS + **Bootstrap 5.3.3** (vendored locally) |
+| Markup / styling | HTML5 + CSS: QRIVO design system (§3.1) on **Bootstrap 5.3.3** (vendored locally) |
 | Scripting | **Vanilla JavaScript** (ES2017), no framework |
 | Build step | **None.** The files are served as-is. |
 | API access | `fetch` + `Authorization: Bearer <token>` |
@@ -68,8 +68,12 @@ web/
 ├── live.html           Live attendance (the core screen)
 ├── reports.html        Course / class / student reports
 ├── assets/
-│   ├── css/app.css     Layer on top of Bootstrap
+│   ├── css/
+│   │   ├── tokens.css      Colour, type, spacing, radius, shadow; light + dark
+│   │   └── components.css  Every visible component, built only from the tokens
 │   └── js/
+│       ├── theme.js    light/dark toggle (loaded in <head>)
+│       ├── qr-countdown.js  visible countdown under the QR
 │       ├── config.js   API base URL resolution
 │       ├── api.js      fetch wrapper, token pair, 401 → refresh → retry
 │       ├── auth.js     session guard + navbar chrome
@@ -79,6 +83,26 @@ web/
 │       └── reports.js
 └── vendor/             bootstrap.min.css, bootstrap.bundle.min.js, qrcode.min.js
 ```
+
+### 3.1 Design system
+
+The panel is shown on a projector, so 16px is the smallest text size, body text
+is 18px, and statuses are solid fills rather than pale tints.
+
+- **`tokens.css`** is the only file containing raw colours. **`components.css`**
+  uses nothing else, and every class it defines is prefixed `q-`.
+- **Bootstrap** remains linked underneath (AD-018) for its reset and for the
+  behaviour its bundle drives. The only Bootstrap classes in the markup are
+  `modal`, `modal-dialog`, `modal-dialog-centered`, `fade`, `collapse` and
+  `d-none`.
+- **Theme:** follows the operating system until the user presses *"Koyu tema /
+  Açık tema"*; the choice is then kept in `localStorage` (`qrivo.theme`) and set
+  as `<html data-theme>`. The dark values appear twice in `tokens.css` (media
+  query and explicit choice) — keep both lists identical.
+- **The QR is always dark-on-white**, in both themes, so that it scans.
+- Changed assets carry a `?v=` query. The panel's server sends no
+  `Cache-Control`, so without it a browser can pair new pages with old scripts.
+  **Increase the number in the pages when editing one of these files.**
 
 ---
 
@@ -108,6 +132,9 @@ student list. On tablet/mobile the DOM order gives the required stacking:
 **Left panel**
 - The dynamic QR, drawn locally from `GET /teacher/attendance/{id}/qr`, refreshed
   on the interval the API reports (`refresh_seconds`, default 30 s).
+- A **visible countdown** to the next code. `qr-countdown.js` watches the QR
+  element and counts down the interval already on screen; it makes no request
+  and does not decide whether a code is valid. It hides when there is no QR.
 - Course, class, room, teacher, start time, remaining time (ticking locally,
   re-synced from the server every poll).
 - The counters: **TOPLAM / VAR / YOK / GEÇ / MAZERETLİ / BEKLİYOR**.
@@ -133,7 +160,9 @@ the session leaves `ACTIVE`.
 
 **Accessibility** — status is carried by **badge text** (`VAR`, `YOK`, `GEÇ`,
 `MAZERETLİ`), not colour alone; badges carry `aria-label`; the poll indicator has
-a text label; `prefers-reduced-motion` disables the row-change animation.
+a text label; `prefers-reduced-motion` disables the row-change animation. Every
+focusable control shows the same 3px focus outline. On phones each roster row
+becomes a block, so the status selector never needs sideways scrolling.
 
 ### 4.4 Reports (`reports.html`)
 `GET /teacher/reports/{course|class|student}/{id}` with date range and

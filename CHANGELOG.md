@@ -9,6 +9,24 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Changed (Web Client — Design System — Phase 32)
+
+The teacher panel was restyled for a projector and for screenshots. Behaviour,
+API calls, authentication and polling are unchanged; existing scripts changed
+only in the class names they emit.
+
+- **`web/assets/css/tokens.css`** — colour, type scale, spacing, radius and
+  shadow, in light and dark. Follows the operating system, with an explicit
+  toggle stored in `localStorage` (`assets/js/theme.js`).
+- **`web/assets/css/components.css`** — all visible components, built only from
+  the tokens. Replaces `app.css`. Bootstrap stays as the base layer (AD-018).
+- **All four pages** use those components: 16px minimum text, solid status
+  badges that always carry their word, one keyboard-focus treatment, and layouts
+  down to 360px.
+- **Live attendance** — a visible countdown to the next QR
+  (`assets/js/qr-countdown.js`, display only), a denser roster with a sticky
+  header, and on full-HD screens QR, summary, actions and roster side by side.
+
 ### Added (Demo Hardening & Release Build — Phase 31)
 
 The system had to run on a laptop and a phone with **no internet**, and survive a

@@ -36,8 +36,8 @@
       if (error.status === 401) { window.QrivoAuth.redirectToLogin(); return; }
       window.QrivoUi.showError(error);
       todayList.replaceChildren(
-        el('div', { class: 'col-12' }, [
-          el('div', { class: 'alert alert-danger mb-0', text: error.message })
+        el('div', { class: 'q-grid__full' }, [
+          el('div', { class: 'q-empty q-empty--boxed q-empty--error', text: error.message })
         ])
       );
     });
@@ -51,22 +51,22 @@
 
     sessions.forEach(function (s) {
       activeList.appendChild(
-        el('div', { class: 'col-12 col-md-6 col-xl-4' }, [
-          el('div', { class: 'card border-success shadow-sm h-100' }, [
-            el('div', { class: 'card-body' }, [
-              el('div', { class: 'd-flex justify-content-between align-items-start mb-2' }, [
-                el('h3', { class: 'h6 mb-0', text: s.course_code + ' — ' + s.course_name }),
+        el('div', { class: 'q-grid__item' }, [
+          el('div', { class: 'q-card q-card--active' }, [
+            el('div', { class: 'q-card__body' }, [
+              el('div', { class: 'q-card__header' }, [
+                el('h3', { class: 'q-card__title', text: s.course_code + ' — ' + s.course_name }),
                 window.QrivoUi.sessionBadge(s.status)
               ]),
-              el('p', { class: 'text-body-secondary small mb-2' }, [
+              el('p', { class: 'q-card__text' }, [
                 s.class_name + ' · ' + s.room_name + ' · ' + window.QrivoUi.timeOnly(s.start_time)
               ]),
-              el('p', { class: 'mb-3 small' }, [
+              el('p', { class: 'q-card__figure' }, [
                 el('strong', { text: String(s.counts.PRESENT) }),
                 ' / ' + s.counts.TOTAL + ' katıldı'
               ]),
               el('a', {
-                class: 'btn btn-success w-100',
+                class: 'q-btn q-btn--success q-btn--block',
                 href: 'live.html?session=' + encodeURIComponent(s.id),
                 text: 'CANLI YOKLAMAYA GİT'
               })
@@ -84,8 +84,8 @@
 
     if (slots.length === 0) {
       todayList.appendChild(
-        el('div', { class: 'col-12' }, [
-          el('div', { class: 'alert alert-light border mb-0', text: 'Bugün planlanmış ders bulunmuyor.' })
+        el('div', { class: 'q-grid__full' }, [
+          el('div', { class: 'q-empty q-empty--boxed', text: 'Bugün planlanmış ders bulunmuyor.' })
         ])
       );
       return;
@@ -93,27 +93,27 @@
 
     slots.forEach(function (slot) {
       var startBtn = el('button', {
-        class: 'btn btn-primary w-100',
+        class: 'q-btn q-btn--primary q-btn--block',
         type: 'button',
         text: 'YOKLAMA BAŞLAT',
         disabled: 'disabled'
       });
 
-      var statusNote = el('div', { class: 'form-text mb-2', text: 'Yetki kontrol ediliyor…' });
+      var statusNote = el('div', { class: 'q-note', text: 'Yetki kontrol ediliyor…' });
 
-      var card = el('div', { class: 'col-12 col-md-6 col-xl-4' }, [
-        el('div', { class: 'card shadow-sm h-100' }, [
-          el('div', { class: 'card-body d-flex flex-column' }, [
-            el('h3', { class: 'h6', text: slot.course_code + ' — ' + slot.course_name }),
-            el('dl', { class: 'row small mb-3' }, [
-              el('dt', { class: 'col-5 text-body-secondary', text: 'Sınıf' }),
-              el('dd', { class: 'col-7 mb-1', text: slot.class_name }),
-              el('dt', { class: 'col-5 text-body-secondary', text: 'Derslik' }),
-              el('dd', { class: 'col-7 mb-1', text: slot.room_name }),
-              el('dt', { class: 'col-5 text-body-secondary', text: 'Saat' }),
-              el('dd', { class: 'col-7 mb-0', text: slot.start_time + ' – ' + slot.end_time })
+      var card = el('div', { class: 'q-grid__item' }, [
+        el('div', { class: 'q-card' }, [
+          el('div', { class: 'q-card__body' }, [
+            el('h3', { class: 'q-card__title q-card__title--spaced', text: slot.course_code + ' — ' + slot.course_name }),
+            el('dl', { class: 'q-facts' }, [
+              el('dt', { class: 'q-facts__term', text: 'Sınıf' }),
+              el('dd', { class: 'q-facts__value', text: slot.class_name }),
+              el('dt', { class: 'q-facts__term', text: 'Derslik' }),
+              el('dd', { class: 'q-facts__value', text: slot.room_name }),
+              el('dt', { class: 'q-facts__term', text: 'Saat' }),
+              el('dd', { class: 'q-facts__value', text: slot.start_time + ' – ' + slot.end_time })
             ]),
-            el('div', { class: 'mt-auto' }, [statusNote, startBtn])
+            el('div', { class: 'q-card__actions' }, [statusNote, startBtn])
           ])
         ])
       ]);
@@ -130,16 +130,16 @@
         if (result.authorized) {
           startBtn.disabled = false;
           statusNote.textContent = 'Yoklama başlatılabilir.';
-          statusNote.className = 'form-text text-success mb-2';
+          statusNote.className = 'q-note q-note--success';
           startBtn.addEventListener('click', function () { startSession(slot, startBtn); });
         } else {
           // Show the API's own reason text — no client-side interpretation.
           statusNote.textContent = result.message || 'Şu anda yoklama başlatılamaz.';
-          statusNote.className = 'form-text text-body-secondary mb-2';
+          statusNote.className = 'q-note';
         }
       }).catch(function (error) {
         statusNote.textContent = error.message;
-        statusNote.className = 'form-text text-danger mb-2';
+        statusNote.className = 'q-note q-note--danger';
       });
     });
   }
@@ -173,7 +173,7 @@
 
     if (sessions.length === 0) {
       recentBody.appendChild(
-        el('tr', {}, [el('td', { colspan: '6', class: 'text-center text-body-secondary py-4', text: 'Henüz kapatılmış yoklama yok.' })])
+        el('tr', {}, [el('td', { colspan: '6', class: 'q-empty', text: 'Henüz kapatılmış yoklama yok.' })])
       );
       return;
     }
@@ -182,19 +182,19 @@
       recentBody.appendChild(
         el('tr', {}, [
           el('td', {}, [
-            el('div', { class: 'fw-semibold', text: s.course_code }),
-            el('div', { class: 'small text-body-secondary', text: s.course_name })
+            el('div', { class: 'q-table__strong', text: s.course_code }),
+            el('div', { class: 'q-table__sub', text: s.course_name })
           ]),
           el('td', { text: s.class_name }),
           el('td', { text: window.QrivoUi.dateTime(s.start_time) }),
           el('td', {}, [window.QrivoUi.sessionBadge(s.status)]),
-          el('td', { class: 'text-end' }, [
-            el('span', { class: 'fw-semibold', text: String(s.counts.PRESENT) }),
+          el('td', { class: 'q-table__end' }, [
+            el('span', { class: 'q-table__strong', text: String(s.counts.PRESENT) }),
             ' / ' + s.counts.TOTAL
           ]),
-          el('td', { class: 'text-end' }, [
+          el('td', { class: 'q-table__end' }, [
             el('a', {
-              class: 'btn btn-sm btn-outline-secondary',
+              class: 'q-btn q-btn--sm',
               href: 'live.html?session=' + encodeURIComponent(s.id),
               text: 'Görüntüle'
             })
@@ -219,9 +219,9 @@
     totalsGrid.replaceChildren();
     tiles.forEach(function (tile) {
       totalsGrid.appendChild(
-        el('div', { class: 'counter-tile ' + tile.cls }, [
-          el('div', { class: 'counter-value', text: String(totals[tile.key] || 0) }),
-          el('div', { class: 'counter-label', text: tile.label })
+        el('div', { class: 'q-stat ' + tile.cls }, [
+          el('div', { class: 'q-stat__value', text: String(totals[tile.key] || 0) }),
+          el('div', { class: 'q-stat__label', text: tile.label })
         ])
       );
     });

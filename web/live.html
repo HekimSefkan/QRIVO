@@ -5,187 +5,194 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QRIVO — Canlı Yoklama</title>
   <link rel="stylesheet" href="vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=32">
+  <link rel="stylesheet" href="assets/css/components.css?v=32">
+  <script src="assets/js/theme.js?v=32"></script>
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top">
-  <div class="container-fluid">
-    <a class="navbar-brand navbar-brand-mark text-primary" href="dashboard.html">QRIVO</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
-            aria-controls="nav" aria-expanded="false" aria-label="Menüyü aç/kapat">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="dashboard.html">Panel</a></li>
-        <li class="nav-item"><a class="nav-link active" aria-current="page" href="#">Canlı Yoklama</a></li>
-        <li class="nav-item"><a class="nav-link" href="reports.html">Raporlar</a></li>
+<header class="q-header">
+  <a class="q-brand" href="dashboard.html">QRIVO</a>
+  <button class="q-btn q-btn--sm q-header__toggle" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
+          aria-controls="nav" aria-expanded="false">Menü</button>
+  <div class="q-header__menu collapse" id="nav">
+    <nav aria-label="Ana menü">
+      <ul class="q-nav">
+      <li><a class="q-nav__link" href="dashboard.html">Panel</a></li>
+      <li><a class="q-nav__link" aria-current="page" href="#">Canlı Yoklama</a></li>
+      <li><a class="q-nav__link" href="reports.html">Raporlar</a></li>
       </ul>
-      <div class="d-flex align-items-center gap-3">
-        <span class="small text-body-secondary">
-          <span class="poll-dot" id="pollDot" aria-hidden="true"></span>
-          <span id="pollStatus">Bağlanıyor…</span>
-        </span>
-        <div class="text-end small">
-          <div class="fw-semibold" id="navUserName">—</div>
-        </div>
-        <button class="btn btn-outline-secondary btn-sm" id="logoutBtn">Çıkış</button>
+    </nav>
+    <div class="q-header__user">
+      <div class="q-user">
+        <div class="q-user__name" id="navUserName">—</div>
       </div>
+      <button class="q-btn q-btn--sm" type="button" data-theme-toggle>Koyu tema</button>
+      <button class="q-btn q-btn--sm" id="logoutBtn">Çıkış</button>
     </div>
   </div>
-</nav>
+</header>
 
-<main class="container-fluid py-4">
-  <div id="loadError" class="alert alert-danger d-none" role="alert"></div>
+<main class="q-page q-page--wide">
+  <div class="q-page-header">
+    <h1 class="q-page-header__title">Canlı Yoklama</h1>
+    <div class="q-page-header__aside">
+      <span class="q-poll">
+        <span class="q-poll__dot" id="pollDot" aria-hidden="true"></span>
+        <span id="pollStatus">Bağlanıyor…</span>
+      </span>
+      <span id="sessionStatusBadge"></span>
+    </div>
+  </div>
 
-  <div class="row g-4">
+  <div id="loadError" class="q-alert d-none" role="alert"></div>
+
+  <div class="q-live">
 
     <!-- ── SOL PANEL: QR + ders bilgisi + özet (mobilde en üstte) ──────────── -->
-    <div class="col-12 col-lg-4 live-left">
+    <div class="q-live__side">
 
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h1 class="h6 mb-0">Dinamik QR</h1>
-            <span id="sessionStatusBadge"></span>
-          </div>
+      <section class="q-card q-live__qr">
+        <h2 class="q-card__title q-card__title--spaced">Dinamik QR</h2>
 
-          <div id="qrCanvas" aria-live="polite">
-            <div class="qr-inactive">QR yükleniyor…</div>
-          </div>
-
-          <div class="d-flex justify-content-between align-items-center mt-3 small text-body-secondary">
-            <span>Yenileme: <span id="qrRefresh">—</span> sn</span>
-            <span>Kalan süre: <span class="remaining-time" id="remaining">—</span></span>
-          </div>
+        <div id="qrCanvas" class="q-qr" aria-live="polite">
+          <div class="q-qr__idle">QR yükleniyor…</div>
         </div>
-      </div>
 
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <h2 class="h6 mb-3">Ders Bilgisi</h2>
-          <dl class="row small mb-0">
-            <dt class="col-5 text-body-secondary">Ders</dt>
-            <dd class="col-7 mb-1" id="infoCourse">—</dd>
-            <dt class="col-5 text-body-secondary">Sınıf</dt>
-            <dd class="col-7 mb-1" id="infoClass">—</dd>
-            <dt class="col-5 text-body-secondary">Derslik</dt>
-            <dd class="col-7 mb-1" id="infoRoom">—</dd>
-            <dt class="col-5 text-body-secondary">Öğretmen</dt>
-            <dd class="col-7 mb-1" id="infoTeacher">—</dd>
-            <dt class="col-5 text-body-secondary">Başlangıç</dt>
-            <dd class="col-7 mb-0" id="infoStart">—</dd>
-          </dl>
+        <!-- Driven by qr-countdown.js; hidden while there is no QR to count. -->
+        <div class="q-countdown" id="qrCountdown" role="timer" hidden>
+          <div class="q-countdown__line">
+            <span class="q-countdown__label" data-countdown-label>Yeni kod</span>
+            <span class="q-countdown__value" data-countdown-value></span>
+          </div>
+          <div class="q-countdown__track"><div class="q-countdown__bar" data-countdown-bar></div></div>
         </div>
-      </div>
 
-      <div class="card shadow-sm mb-3">
-        <div class="card-body">
-          <h2 class="h6 mb-3">Özet</h2>
-          <div class="counter-grid" id="counters"></div>
+        <div class="q-qr-meta">
+          <span>Yenileme: <span class="q-qr-meta__value" id="qrRefresh">—</span> sn</span>
+          <span>Kalan süre: <span class="q-qr-meta__value" id="remaining">—</span></span>
         </div>
-      </div>
+      </section>
 
-      <div class="d-grid gap-2">
-        <button class="btn btn-danger" id="closeBtn" disabled>YOKLAMAYI KAPAT</button>
-        <button class="btn btn-outline-danger" id="cancelBtn" disabled>YOKLAMAYI İPTAL ET</button>
+      <section class="q-card">
+        <h2 class="q-card__title q-card__title--spaced">Ders Bilgisi</h2>
+        <dl class="q-facts">
+          <dt class="q-facts__term">Ders</dt>
+          <dd class="q-facts__value" id="infoCourse">—</dd>
+          <dt class="q-facts__term">Sınıf</dt>
+          <dd class="q-facts__value" id="infoClass">—</dd>
+          <dt class="q-facts__term">Derslik</dt>
+          <dd class="q-facts__value" id="infoRoom">—</dd>
+          <dt class="q-facts__term">Öğretmen</dt>
+          <dd class="q-facts__value" id="infoTeacher">—</dd>
+          <dt class="q-facts__term">Başlangıç</dt>
+          <dd class="q-facts__value" id="infoStart">—</dd>
+        </dl>
+      </section>
+
+      <section class="q-card">
+        <h2 class="q-card__title q-card__title--spaced">Özet</h2>
+        <div class="q-stats" id="counters"></div>
+      </section>
+
+      <div class="q-btn-stack">
+        <button class="q-btn q-btn--danger" id="closeBtn" disabled>YOKLAMAYI KAPAT</button>
+        <button class="q-btn q-btn--outline-danger" id="cancelBtn" disabled>YOKLAMAYI İPTAL ET</button>
       </div>
     </div>
 
     <!-- ── SAĞ PANEL: öğrenci listesi ──────────────────────────────────────── -->
-    <div class="col-12 col-lg-8">
-      <div class="card shadow-sm">
-        <div class="card-body pb-2">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h6 mb-0">Öğrenci Listesi</h2>
-            <span class="badge bg-light text-dark border" id="rosterCount">0 öğrenci</span>
-          </div>
+    <section class="q-card q-card--table q-live__roster">
+      <div class="q-card__pad">
+        <div class="q-card__header">
+          <h2 class="q-card__title">Öğrenci Listesi</h2>
+          <span class="q-badge q-badge--plain" id="rosterCount">0 öğrenci</span>
+        </div>
 
-          <div class="row g-2 mb-3">
-            <div class="col-12 col-md-5">
-              <label class="visually-hidden" for="searchInput">Ada göre ara</label>
-              <input type="search" class="form-control" id="searchInput" placeholder="Ad veya soyad ara…">
-            </div>
-            <div class="col-12 col-md-4">
-              <label class="visually-hidden" for="numberInput">Öğrenci numarası</label>
-              <input type="search" class="form-control" id="numberInput" placeholder="Öğrenci numarası…">
-            </div>
-            <div class="col-12 col-md-3">
-              <label class="visually-hidden" for="statusFilter">Durum filtresi</label>
-              <select class="form-select" id="statusFilter">
-                <option value="">Tüm durumlar</option>
-                <option value="WAITING">BEKLİYOR</option>
-                <option value="PRESENT">VAR</option>
-                <option value="ABSENT">YOK</option>
-                <option value="LATE">GEÇ</option>
-                <option value="EXCUSED">MAZERETLİ</option>
-                <option value="PENDING_REVIEW">İNCELEMEDE</option>
-              </select>
-            </div>
+        <div class="q-toolbar">
+          <div class="q-toolbar__grow">
+            <label class="q-sr-only" for="searchInput">Ada göre ara</label>
+            <input type="search" class="q-input" id="searchInput" placeholder="Ad veya soyad ara…">
           </div>
-
-          <div class="d-flex flex-wrap gap-2 mb-3" id="bulkBar">
-            <span class="small text-body-secondary align-self-center me-1">Toplu işlem:</span>
-            <button class="btn btn-sm btn-outline-danger" data-bulk="ABSENT">Bekleyenleri YOK yap</button>
-            <button class="btn btn-sm btn-outline-success" data-bulk="PRESENT">Bekleyenleri VAR yap</button>
+          <div class="q-toolbar__grow">
+            <label class="q-sr-only" for="numberInput">Öğrenci numarası</label>
+            <input type="search" class="q-input" id="numberInput" placeholder="Öğrenci numarası…">
+          </div>
+          <div class="q-toolbar__grow">
+            <label class="q-sr-only" for="statusFilter">Durum filtresi</label>
+            <select class="q-select" id="statusFilter">
+              <option value="">Tüm durumlar</option>
+              <option value="WAITING">BEKLİYOR</option>
+              <option value="PRESENT">VAR</option>
+              <option value="ABSENT">YOK</option>
+              <option value="LATE">GEÇ</option>
+              <option value="EXCUSED">MAZERETLİ</option>
+              <option value="PENDING_REVIEW">İNCELEMEDE</option>
+            </select>
           </div>
         </div>
 
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0" id="studentTable">
-            <thead class="table-light">
-              <tr>
-                <th scope="col">Öğrenci</th>
-                <th scope="col">Numara</th>
-                <th scope="col">Durum</th>
-                <th scope="col">Kaynak</th>
-                <th scope="col">Saat</th>
-                <th scope="col" style="min-width: 11rem;">Değiştir</th>
-              </tr>
-            </thead>
-            <tbody id="studentBody">
-              <tr><td colspan="6" class="text-center text-body-secondary py-4">Yükleniyor…</td></tr>
-            </tbody>
-          </table>
+        <div class="q-toolbar" id="bulkBar">
+          <span class="q-toolbar__label">Toplu işlem:</span>
+          <button class="q-btn q-btn--sm q-btn--outline-danger" data-bulk="ABSENT">Bekleyenleri YOK yap</button>
+          <button class="q-btn q-btn--sm q-btn--outline-success" data-bulk="PRESENT">Bekleyenleri VAR yap</button>
         </div>
       </div>
-    </div>
+
+      <div class="q-table-wrap q-table-wrap--roster" tabindex="0" role="region" aria-label="Öğrenci listesi tablosu">
+        <table class="q-table q-table--dense q-table--roster" id="studentTable">
+          <thead>
+            <tr>
+              <th scope="col">Öğrenci</th>
+              <th scope="col">Numara</th>
+              <th scope="col">Durum</th>
+              <th scope="col">Kaynak</th>
+              <th scope="col">Saat</th>
+              <th scope="col">Değiştir</th>
+            </tr>
+          </thead>
+          <tbody id="studentBody">
+            <tr><td colspan="6" class="q-loading">Yükleniyor…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </main>
 
 <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true" aria-labelledby="confirmTitle">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="confirmTitle" data-confirm-title>Onay</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+    <div class="q-dialog">
+      <div class="q-dialog__header">
+        <h2 class="q-dialog__title" id="confirmTitle" data-confirm-title>Onay</h2>
+        <button type="button" class="q-icon-btn" data-bs-dismiss="modal" aria-label="Kapat"></button>
       </div>
-      <div class="modal-body">
-        <p data-confirm-body class="mb-0"></p>
-        <div class="mt-3 d-none" data-confirm-reason-wrap>
-          <label for="confirmReason" class="form-label">Gerekçe</label>
-          <input type="text" class="form-control" id="confirmReason" data-confirm-reason maxlength="500"
+      <div class="q-dialog__body">
+        <p data-confirm-body class="q-dialog__text"></p>
+        <div class="q-dialog__reason d-none" data-confirm-reason-wrap>
+          <label for="confirmReason" class="q-label">Gerekçe</label>
+          <input type="text" class="q-input" id="confirmReason" data-confirm-reason maxlength="500"
                  placeholder="Örn: Derse geç geldi">
-          <div class="form-text">Gerekçe denetim kaydına yazılır.</div>
+          <p class="q-note">Gerekçe denetim kaydına yazılır.</p>
         </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
-        <button type="button" class="btn btn-primary" data-confirm-ok>Onayla</button>
+      <div class="q-dialog__footer">
+        <button type="button" class="q-btn" data-bs-dismiss="modal">Vazgeç</button>
+        <button type="button" class="q-btn q-btn--primary" data-confirm-ok>Onayla</button>
       </div>
     </div>
   </div>
 </div>
 
-<div id="toastHost" aria-live="polite" aria-atomic="true"></div>
+<div id="toastHost" class="q-toast-host" aria-live="polite" aria-atomic="true"></div>
 
 <script src="vendor/bootstrap.bundle.min.js"></script>
 <script src="vendor/qrcode.min.js"></script>
 <script src="assets/js/config.js"></script>
 <script src="assets/js/api.js"></script>
-<script src="assets/js/ui.js"></script>
+<script src="assets/js/ui.js?v=32"></script>
 <script src="assets/js/auth.js"></script>
-<script src="assets/js/live.js"></script>
+<script src="assets/js/qr-countdown.js?v=32"></script>
+<script src="assets/js/live.js?v=32"></script>
 </body>
 </html>

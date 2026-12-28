@@ -5,70 +5,67 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QRIVO — Giriş</title>
   <link rel="stylesheet" href="vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=32">
+  <link rel="stylesheet" href="assets/css/components.css?v=32">
+  <script src="assets/js/theme.js?v=32"></script>
 </head>
 <body>
 
-<main class="login-shell">
-  <div class="login-card">
-    <div class="text-center mb-4">
-      <div class="navbar-brand-mark fs-2 text-primary">QRIVO</div>
-      <p class="text-body-secondary mb-0">Öğretmen Paneli</p>
-    </div>
-
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h5 card-title mb-3">Giriş Yap</h1>
-
-        <form id="loginForm" novalidate>
-          <div class="mb-3">
-            <label for="email" class="form-label">E-posta</label>
-            <input type="email" class="form-control" id="email" name="email"
-                   autocomplete="username" required autofocus>
-          </div>
-
-          <div class="mb-3">
-            <label for="password" class="form-label">Parola</label>
-            <div class="input-group">
-              <input type="password" class="form-control" id="password" name="password"
-                     autocomplete="current-password" required>
-              <button class="btn btn-outline-secondary" type="button" id="togglePassword"
-                      aria-label="Parolayı göster/gizle">Göster</button>
-            </div>
-          </div>
-
-          <!-- The API's own message is shown here verbatim; the client never
-               explains WHY a login failed. -->
-          <div id="loginError" class="alert alert-danger d-none" role="alert" aria-live="assertive"></div>
-
-          <button type="submit" class="btn btn-primary w-100" id="loginBtn">Giriş Yap</button>
-        </form>
-
-        <hr class="my-4">
-
-        <details>
-          <summary class="text-body-secondary small">Sunucu adresi</summary>
-          <div class="input-group input-group-sm mt-2">
-            <input type="url" class="form-control" id="apiBase" aria-label="API adresi">
-            <button class="btn btn-outline-secondary" type="button" id="saveApiBase">Kaydet</button>
-          </div>
-          <div class="form-text">Varsayılan: <code>http://localhost:8000</code></div>
-        </details>
-      </div>
-    </div>
-
-    <p class="text-center text-body-secondary small mt-3 mb-0">
-      Tüm yetkilendirme kararları sunucu tarafında verilir.
-    </p>
+<div class="q-login">
+  <div class="q-login__brand">
+    <div class="q-brand">QRIVO</div>
+    <p class="q-login__role">Öğretmen Paneli</p>
+    <p class="q-login__statement">Tüm yetkilendirme kararları sunucu tarafında verilir.</p>
   </div>
-</main>
 
-<div id="toastHost" aria-live="polite" aria-atomic="true"></div>
+  <main class="q-login__main">
+    <button class="q-btn q-btn--sm" type="button" data-theme-toggle>Koyu tema</button>
+
+    <div class="q-login__form">
+      <h1 class="q-login__title">Giriş Yap</h1>
+
+      <form id="loginForm" novalidate>
+        <div class="q-field">
+          <label for="email" class="q-label">E-posta</label>
+          <input type="email" class="q-input" id="email" name="email"
+                 autocomplete="username" required autofocus>
+        </div>
+
+        <div class="q-field q-field--stacked">
+          <label for="password" class="q-label">Parola</label>
+          <div class="q-input-row">
+            <input type="password" class="q-input" id="password" name="password"
+                   autocomplete="current-password" required>
+            <button class="q-btn" type="button" id="togglePassword"
+                    aria-label="Parolayı göster/gizle">Göster</button>
+          </div>
+        </div>
+
+        <!-- The API's own message is shown here verbatim; the client never
+             explains WHY a login failed. -->
+        <div id="loginError" class="q-alert d-none" role="alert" aria-live="assertive"></div>
+
+        <button type="submit" class="q-btn q-btn--primary q-btn--block" id="loginBtn">Giriş Yap</button>
+      </form>
+
+      <details class="q-disclosure">
+        <summary>Sunucu adresi</summary>
+        <div class="q-input-row">
+          <input type="url" class="q-input" id="apiBase" aria-label="API adresi">
+          <button class="q-btn" type="button" id="saveApiBase">Kaydet</button>
+        </div>
+        <p class="q-note">Varsayılan: <code>http://localhost:8000</code></p>
+      </details>
+    </div>
+  </main>
+</div>
+
+<div id="toastHost" class="q-toast-host" aria-live="polite" aria-atomic="true"></div>
 
 <script src="vendor/bootstrap.bundle.min.js"></script>
 <script src="assets/js/config.js"></script>
 <script src="assets/js/api.js"></script>
-<script src="assets/js/ui.js"></script>
+<script src="assets/js/ui.js?v=32"></script>
 <script src="assets/js/auth.js"></script>
 <script>
 (function () {

@@ -118,8 +118,8 @@
   function renderQr(qr) {
     if (!qr || !qr.qr_string) {
       nodes.qrCanvas.replaceChildren(
-        el('div', { class: 'qr-inactive' }, [
-          el('div', { class: 'fs-1 mb-2', text: '⏸' }),
+        el('div', { class: 'q-qr__idle' }, [
+          el('div', { class: 'q-qr__icon', text: '⏸' }),
           el('div', { text: 'Oturum aktif değil — QR gösterilmiyor.' })
         ])
       );
@@ -132,7 +132,7 @@
       code.addData(qr.qr_string);
       code.make();
 
-      var wrapper = el('div', { class: 'w-100' });
+      var wrapper = el('div', { class: 'q-qr__code' });
       // createSvgTag returns markup produced by the library from the payload we
       // pass; it contains no user-controlled HTML.
       wrapper.innerHTML = code.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
@@ -146,7 +146,7 @@
       }
     } catch (e) {
       nodes.qrCanvas.replaceChildren(
-        el('div', { class: 'qr-inactive', text: 'QR görüntülenemedi.' })
+        el('div', { class: 'q-qr__idle', text: 'QR görüntülenemedi.' })
       );
     }
   }
@@ -216,9 +216,9 @@
     nodes.counters.replaceChildren();
     tiles.forEach(function (tile) {
       nodes.counters.appendChild(
-        el('div', { class: 'counter-tile ' + tile.cls }, [
-          el('div', { class: 'counter-value', text: String(c[tile.key] || 0) }),
-          el('div', { class: 'counter-label', text: tile.label })
+        el('div', { class: 'q-stat ' + tile.cls }, [
+          el('div', { class: 'q-stat__value', text: String(c[tile.key] || 0) }),
+          el('div', { class: 'q-stat__label', text: tile.label })
         ])
       );
     });
@@ -243,7 +243,7 @@
 
     if (rows.length === 0) {
       nodes.studentBody.appendChild(
-        el('tr', {}, [el('td', { colspan: '6', class: 'text-center text-body-secondary py-4', text: 'Kayıt bulunamadı.' })])
+        el('tr', {}, [el('td', { colspan: '6', class: 'q-empty', text: 'Kayıt bulunamadı.' })])
       );
       return;
     }
@@ -253,7 +253,7 @@
         && state.lastStatuses[student.student_id] !== student.status;
 
       var select = el('select', {
-        class: 'form-select form-select-sm',
+        class: 'q-select q-select--sm',
         'aria-label': student.first_name + ' ' + student.last_name + ' durumunu değiştir'
       });
 
@@ -275,14 +275,14 @@
       });
 
       nodes.studentBody.appendChild(
-        el('tr', { class: changed ? 'row-changed' : '' }, [
+        el('tr', { class: changed ? 'is-changed' : '' }, [
           el('td', {}, [
-            el('div', { class: 'student-name', text: student.first_name + ' ' + student.last_name })
+            el('div', { class: 'q-table__strong', text: student.first_name + ' ' + student.last_name })
           ]),
-          el('td', {}, [el('span', { class: 'student-number', text: student.student_number })]),
+          el('td', {}, [el('span', { class: 'q-table__number', text: student.student_number })]),
           el('td', {}, [window.QrivoUi.statusBadge(student.status)]),
           el('td', {}, [window.QrivoUi.sourceBadge(student.source)]),
-          el('td', {}, [el('span', { class: 'small', text: window.QrivoUi.timeOnly(student.marked_at) })]),
+          el('td', {}, [el('span', { class: 'q-table__nowrap', text: window.QrivoUi.timeOnly(student.marked_at) })]),
           el('td', {}, [select])
         ])
       );
@@ -535,7 +535,7 @@
     nodes.loadError.textContent = error.message;
     nodes.loadError.classList.remove('d-none');
     nodes.studentBody.replaceChildren(
-      el('tr', {}, [el('td', { colspan: '6', class: 'text-center text-danger py-4', text: error.message })])
+      el('tr', {}, [el('td', { colspan: '6', class: 'q-empty q-empty--error', text: error.message })])
     );
   });
 })();

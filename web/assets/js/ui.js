@@ -9,20 +9,20 @@
 (function () {
   'use strict';
 
-  /** Attendance status → Turkish label + Bootstrap colour + short code. */
+  /** Attendance status → Turkish label + badge modifier + short code. */
   var STATUS = {
-    PRESENT:        { label: 'VAR',          cls: 'bg-success',            short: 'VAR' },
-    ABSENT:         { label: 'YOK',          cls: 'bg-danger',             short: 'YOK' },
-    LATE:           { label: 'GEÇ',          cls: 'bg-warning text-dark',  short: 'GEÇ' },
-    EXCUSED:        { label: 'MAZERETLİ',    cls: 'bg-info text-dark',     short: 'MAZ' },
-    WAITING:        { label: 'BEKLİYOR',     cls: 'bg-secondary',          short: 'BEK' },
-    PENDING_REVIEW: { label: 'İNCELEMEDE',   cls: 'bg-dark',               short: 'İNC' }
+    PRESENT:        { label: 'VAR',          cls: 'q-badge--present',  short: 'VAR' },
+    ABSENT:         { label: 'YOK',          cls: 'q-badge--absent',   short: 'YOK' },
+    LATE:           { label: 'GEÇ',          cls: 'q-badge--late',     short: 'GEÇ' },
+    EXCUSED:        { label: 'MAZERETLİ',    cls: 'q-badge--excused',  short: 'MAZ' },
+    WAITING:        { label: 'BEKLİYOR',     cls: 'q-badge--waiting',  short: 'BEK' },
+    PENDING_REVIEW: { label: 'İNCELEMEDE',   cls: 'q-badge--review',   short: 'İNC' }
   };
 
   var SESSION_STATUS = {
-    ACTIVE:    { label: 'AKTİF',        cls: 'bg-success' },
-    CLOSED:    { label: 'KAPATILDI',    cls: 'bg-secondary' },
-    CANCELLED: { label: 'İPTAL EDİLDİ', cls: 'bg-danger' }
+    ACTIVE:    { label: 'AKTİF',        cls: 'q-badge--active' },
+    CLOSED:    { label: 'KAPATILDI',    cls: 'q-badge--closed' },
+    CANCELLED: { label: 'İPTAL EDİLDİ', cls: 'q-badge--cancelled' }
   };
 
   function el(tag, attrs, children) {
@@ -51,24 +51,24 @@
    * by colour, and the badge exposes an aria-label.
    */
   function statusBadge(status) {
-    var def = STATUS[status] || { label: status || '—', cls: 'bg-secondary' };
+    var def = STATUS[status] || { label: status || '—', cls: 'q-badge--waiting' };
     return el('span', {
-      class: 'badge ' + def.cls,
+      class: 'q-badge ' + def.cls,
       text: def.label,
       'aria-label': 'Durum: ' + def.label
     });
   }
 
   function sessionBadge(status) {
-    var def = SESSION_STATUS[status] || { label: status || '—', cls: 'bg-secondary' };
-    return el('span', { class: 'badge ' + def.cls, text: def.label, 'aria-label': 'Oturum durumu: ' + def.label });
+    var def = SESSION_STATUS[status] || { label: status || '—', cls: 'q-badge--waiting' };
+    return el('span', { class: 'q-badge ' + def.cls, text: def.label, 'aria-label': 'Oturum durumu: ' + def.label });
   }
 
   /** QR / MANUEL / SISTEM source pill. */
   function sourceBadge(source) {
     var map = { QR: 'QR', MANUAL: 'MANUEL', SYSTEM: 'SİSTEM' };
     return el('span', {
-      class: 'badge border text-body-secondary bg-body-tertiary',
+      class: 'q-badge q-badge--plain',
       text: map[source] || source || '—'
     });
   }
@@ -105,16 +105,16 @@
     if (!host) { window.alert(message); return; }
 
     var node = el('div', {
-      class: 'toast align-items-center text-bg-' + (variant || 'secondary') + ' border-0 show',
+      class: 'q-toast q-toast--' + (variant || 'info'),
       role: 'alert',
       'aria-live': 'assertive',
       'aria-atomic': 'true'
     }, [
-      el('div', { class: 'd-flex' }, [
-        el('div', { class: 'toast-body', text: message }),
+      el('div', { class: 'q-toast__row' }, [
+        el('div', { class: 'q-toast__text', text: message }),
         el('button', {
           type: 'button',
-          class: 'btn-close btn-close-white me-2 m-auto',
+          class: 'q-icon-btn',
           'aria-label': 'Kapat',
           onclick: function () { node.remove(); }
         })
@@ -136,7 +136,7 @@
 
       var okBtn = modalEl.querySelector('[data-confirm-ok]');
       okBtn.textContent = opts.confirmText || 'Onayla';
-      okBtn.className = 'btn ' + (opts.variant ? 'btn-' + opts.variant : 'btn-primary');
+      okBtn.className = 'q-btn ' + (opts.variant ? 'q-btn--' + opts.variant : 'q-btn--primary');
 
       var reasonWrap = modalEl.querySelector('[data-confirm-reason-wrap]');
       var reasonInput = modalEl.querySelector('[data-confirm-reason]');

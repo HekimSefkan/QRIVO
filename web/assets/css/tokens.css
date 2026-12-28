@@ -1,0 +1,236 @@
+/* QRIVO teacher panel — design tokens.
+ *
+ * The ONLY place raw colours, sizes and shadows are written. components.css
+ * consumes these and contains no literal colour of its own.
+ *
+ * Tuned for a projector: 16px is the smallest text size that exists, text is
+ * at least 7:1 on its surface, and status colours are solid fills rather than
+ * tints (pale tints disappear on a washed-out projection).
+ *
+ * Theme resolution: the OS preference applies until the user picks a theme
+ * with the toggle; theme.js then writes data-theme on <html>, which wins.
+ * The dark values are written twice because plain CSS cannot share one block
+ * between a media query and a selector — keep the two lists identical.
+ */
+
+:root {
+  /* ── type ─────────────────────────────────────────────────────────────── */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+               Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --text-sm: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.3125rem;
+  --text-xl: 1.625rem;
+  --text-2xl: clamp(1.75rem, 1.45rem + 1.3vw, 2.25rem);
+  --text-3xl: clamp(2.5rem, 1.8rem + 2.6vw, 3.75rem);
+
+  --weight-regular: 400;
+  --weight-medium: 600;
+  --weight-bold: 700;
+
+  --leading-tight: 1.2;
+  --leading-body: 1.5;
+
+  /* ── spacing (4px base) ───────────────────────────────────────────────── */
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* ── shape ────────────────────────────────────────────────────────────── */
+  --radius-sm: .25rem;
+  --radius-md: .5rem;
+  --radius-lg: .75rem;
+  --radius-full: 999px;
+  --border-width: 1px;
+  --focus-width: 3px;
+
+  --control-height: 3rem;
+  --control-height-sm: 2.5rem;
+  --header-height: 4.5rem;
+
+  /* ── layers (Bootstrap's modal sits at 1050–1055) ─────────────────────── */
+  --layer-raised: 1;
+  --layer-header: 1020;
+  --layer-toast: 1090;
+
+  /* ── motion ───────────────────────────────────────────────────────────── */
+  --duration-fast: .15s;
+  --duration-flash: 1.6s;
+
+  /* ── constant in both themes ──────────────────────────────────────────── */
+  /* A QR must stay dark-on-light to scan, whatever the theme. */
+  --color-qr-paper: #ffffff;
+  --color-qr-ink: #14202b;
+  --color-brand-panel: #12304f;
+  --color-on-brand-panel: #ffffff;
+  --color-on-brand-panel-muted: #cbd9e8;
+
+  /* ── light theme ──────────────────────────────────────────────────────── */
+  color-scheme: light;
+
+  --color-bg: #f2f5f8;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #e8edf2;
+  --color-surface-hover: #f2f5f8;
+  --color-border: #c3cdd7;
+  --color-border-strong: #6f7d8b;
+  --color-text: #14202b;
+  --color-text-muted: #435160;
+
+  --color-primary: #1b4b82;
+  --color-primary-hover: #123860;
+  --color-on-primary: #ffffff;
+  --color-focus: #0b63ce;
+
+  --color-danger: #a8211a;
+  --color-danger-hover: #83160f;
+  --color-on-danger: #ffffff;
+  --color-danger-soft: #fdeceb;
+  --color-success: #17633a;
+  --color-success-hover: #0f4a2a;
+  --color-on-success: #ffffff;
+  --color-warning: #f2b632;
+  --color-on-warning: #2b1d00;
+
+  --status-present: #17633a;
+  --status-present-on: #ffffff;
+  --status-present-ink: #17633a;
+  --status-absent: #a8211a;
+  --status-absent-on: #ffffff;
+  --status-absent-ink: #a8211a;
+  --status-late: #f2b632;
+  --status-late-on: #2b1d00;
+  --status-late-ink: #7a4d00;
+  --status-excused: #573f9c;
+  --status-excused-on: #ffffff;
+  --status-excused-ink: #573f9c;
+  --status-waiting: #4a5764;
+  --status-waiting-on: #ffffff;
+  --status-waiting-ink: #4a5764;
+  --status-review: #14202b;
+  --status-review-on: #ffffff;
+  --status-review-ink: #14202b;
+
+  --color-row-flash: #bfe6cf;
+
+  --shadow-sm: 0 1px 2px rgb(20 32 43 / .10);
+  --shadow-md: 0 2px 8px rgb(20 32 43 / .12);
+  --shadow-lg: 0 12px 32px rgb(20 32 43 / .24);
+}
+
+/* ── dark theme, following the OS (unless light was chosen explicitly) ───── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --color-bg: #0f161d;
+    --color-surface: #18222c;
+    --color-surface-sunken: #24313d;
+    --color-surface-hover: #1f2b36;
+    --color-border: #3a4957;
+    --color-border-strong: #8493a2;
+    --color-text: #f0f4f8;
+    --color-text-muted: #bac6d1;
+
+    --color-primary: #8fbff2;
+    --color-primary-hover: #b4d5f8;
+    --color-on-primary: #0a1f35;
+    --color-focus: #ffd166;
+
+    --color-danger: #ff9a91;
+    --color-danger-hover: #ffbbb5;
+    --color-on-danger: #3a0703;
+    --color-danger-soft: #3d1b1a;
+    --color-success: #6fd69a;
+    --color-success-hover: #98e4b7;
+    --color-on-success: #04240f;
+    --color-warning: #ffd166;
+    --color-on-warning: #2b1d00;
+
+    --status-present: #6fd69a;
+    --status-present-on: #04240f;
+    --status-present-ink: #6fd69a;
+    --status-absent: #ff9a91;
+    --status-absent-on: #3a0703;
+    --status-absent-ink: #ff9a91;
+    --status-late: #ffd166;
+    --status-late-on: #2b1d00;
+    --status-late-ink: #ffd166;
+    --status-excused: #c5b5fa;
+    --status-excused-on: #1e1146;
+    --status-excused-ink: #c5b5fa;
+    --status-waiting: #a9b6c3;
+    --status-waiting-on: #14202b;
+    --status-waiting-ink: #bac6d1;
+    --status-review: #f0f4f8;
+    --status-review-on: #14202b;
+    --status-review-ink: #f0f4f8;
+
+    --color-row-flash: #1f5a39;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / .40);
+    --shadow-md: 0 2px 8px rgb(0 0 0 / .45);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / .60);
+  }
+}
+
+/* ── dark theme, chosen explicitly ───────────────────────────────────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #0f161d;
+  --color-surface: #18222c;
+  --color-surface-sunken: #24313d;
+  --color-surface-hover: #1f2b36;
+  --color-border: #3a4957;
+  --color-border-strong: #8493a2;
+  --color-text: #f0f4f8;
+  --color-text-muted: #bac6d1;
+
+  --color-primary: #8fbff2;
+  --color-primary-hover: #b4d5f8;
+  --color-on-primary: #0a1f35;
+  --color-focus: #ffd166;
+
+  --color-danger: #ff9a91;
+  --color-danger-hover: #ffbbb5;
+  --color-on-danger: #3a0703;
+  --color-danger-soft: #3d1b1a;
+  --color-success: #6fd69a;
+  --color-success-hover: #98e4b7;
+  --color-on-success: #04240f;
+  --color-warning: #ffd166;
+  --color-on-warning: #2b1d00;
+
+  --status-present: #6fd69a;
+  --status-present-on: #04240f;
+  --status-present-ink: #6fd69a;
+  --status-absent: #ff9a91;
+  --status-absent-on: #3a0703;
+  --status-absent-ink: #ff9a91;
+  --status-late: #ffd166;
+  --status-late-on: #2b1d00;
+  --status-late-ink: #ffd166;
+  --status-excused: #c5b5fa;
+  --status-excused-on: #1e1146;
+  --status-excused-ink: #c5b5fa;
+  --status-waiting: #a9b6c3;
+  --status-waiting-on: #14202b;
+  --status-waiting-ink: #bac6d1;
+  --status-review: #f0f4f8;
+  --status-review-on: #14202b;
+  --status-review-ink: #f0f4f8;
+
+  --color-row-flash: #1f5a39;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .40);
+  --shadow-md: 0 2px 8px rgb(0 0 0 / .45);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / .60);
+}

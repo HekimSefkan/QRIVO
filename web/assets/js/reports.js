@@ -208,9 +208,9 @@
     nodes.summaryGrid.replaceChildren();
     tiles.forEach(function (tile) {
       nodes.summaryGrid.appendChild(
-        el('div', { class: 'counter-tile ' + tile.cls }, [
-          el('div', { class: 'counter-value', text: String(tile.value) }),
-          el('div', { class: 'counter-label', text: tile.label })
+        el('div', { class: 'q-stat ' + tile.cls }, [
+          el('div', { class: 'q-stat__value', text: String(tile.value) }),
+          el('div', { class: 'q-stat__label', text: tile.label })
         ])
       );
     });
@@ -230,7 +230,7 @@
   function empty(colspan) {
     nodes.detailBody.replaceChildren(
       el('tr', {}, [el('td', {
-        colspan: String(colspan), class: 'text-center text-body-secondary py-4', text: 'Kayıt bulunamadı.'
+        colspan: String(colspan), class: 'q-empty', text: 'Kayıt bulunamadı.'
       })])
     );
   }
@@ -265,8 +265,8 @@
     rows.forEach(function (r) {
       var c = r.counts || {};
       nodes.detailBody.appendChild(el('tr', {}, [
-        el('td', {}, [el('span', { class: 'student-number', text: r.student_number })]),
-        el('td', { class: 'student-name', text: (r.first_name || '') + ' ' + (r.last_name || '') }),
+        el('td', {}, [el('span', { class: 'q-table__number', text: r.student_number })]),
+        el('td', { class: 'q-table__strong', text: (r.first_name || '') + ' ' + (r.last_name || '') }),
         el('td', { text: String(c.present || 0) }),
         el('td', { text: String(c.absent || 0) }),
         el('td', { text: String(c.late || 0) }),
