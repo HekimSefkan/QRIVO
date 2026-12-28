@@ -9,6 +9,11 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Added (Jury Screenshots — Phase 36)
+
+- `docs/presentation/screenshots/`: nine screenshots of the panel for the jury
+  presentation, with a README saying what each one shows and proves.
+
 ### Added (Demo Seed: Evening Events — Phase 35)
 
 - The demo seed adds seven security events on the evening before the seed day
