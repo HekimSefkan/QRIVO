@@ -845,7 +845,9 @@ logged into at all.
    `APP_ENV=local`, takes the demo password from `SEED_DEFAULT_PASSWORD` in the
    gitignored `backend/.env`, and computes every `password_hash` at runtime with
    `PASSWORD_ARGON2ID`. No hash and no plaintext password is committed. Production
-   provisioning remains open (OQ-004).
+   provisioning remains open (OQ-004). Since Phase 33 it also deletes and rebuilds
+   the demo class's attendance sessions on every run. In the append-only log tables
+   it removes only rows it wrote itself, recognised by a seed marker.
 
 4. **Local runtime** `docker-compose.yml` + `docker/api.Dockerfile` +
    `.env.docker.example`, and `docs/RUNBOOK.md`. Development tooling only — it

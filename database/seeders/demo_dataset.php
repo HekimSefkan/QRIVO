@@ -19,8 +19,8 @@ return [
     'department' => ['name' => 'Computer Engineering',       'code' => 'CENG'],
     'program'    => ['name' => 'Computer Engineering BSc',   'code' => 'CENG-BSC', 'duration_years' => 4],
 
-    'academic_year' => ['name' => '2025-2026', 'start_date' => '2025-09-01', 'end_date' => '2026-06-30'],
-    'academic_term' => ['name' => 'Fall 2025', 'term_number' => 1, 'start_date' => '2025-09-01', 'end_date' => '2026-06-30'],
+    // The academic year and term are NOT listed here: they are derived from the day
+    // the seeder runs (qrivo_demo_calendar), so this file never goes out of date.
 
     'rooms' => [
         ['name' => 'Lecture Hall A', 'code' => 'A-101', 'capacity' => 120],
@@ -29,6 +29,7 @@ return [
 
     'courses' => [
         ['name' => 'Data Structures',        'code' => 'CENG201', 'credit_hours' => 5],
+        ['name' => 'Discrete Mathematics',   'code' => 'CENG203', 'credit_hours' => 3],
         ['name' => 'Operating Systems',      'code' => 'CENG301', 'credit_hours' => 4],
         ['name' => 'Database Systems',       'code' => 'CENG305', 'credit_hours' => 4],
     ],
@@ -65,18 +66,66 @@ return [
 
     'enrollment_year' => 2025,
 
-    /*
-     * Course → teacher wiring. `course` is the course code above.
-     *   teacher       — index into `teachers`
-     *   room          — index into `rooms`
-     *   schedule      — 'now'  => a window around the current time on today's
-     *                            weekday, so "start attendance" works immediately
-     *                   int    => a fixed DayOfWeek (0 = Monday … 6 = Sunday)
-     *   start / end   — only used for the fixed-day entries
-     */
+    // Course → teacher wiring. `teacher` and `room` are indexes into the lists above.
     'assignments' => [
-        ['course' => 'CENG201', 'teacher' => 0, 'room' => 0, 'schedule' => 'now'],
-        ['course' => 'CENG301', 'teacher' => 0, 'room' => 1, 'schedule' => 2, 'start' => '13:00:00', 'end' => '15:00:00'],
-        ['course' => 'CENG305', 'teacher' => 1, 'room' => 1, 'schedule' => 4, 'start' => '09:00:00', 'end' => '11:00:00'],
+        ['course' => 'CENG201', 'teacher' => 0, 'room' => 0],
+        ['course' => 'CENG301', 'teacher' => 0, 'room' => 1],
+        ['course' => 'CENG305', 'teacher' => 1, 'room' => 1],
+        ['course' => 'CENG203', 'teacher' => 0, 'room' => 0],
     ],
+
+    // The normal week (`dow`: 0 = Monday … 6 = Sunday). The past sessions follow it.
+    // On the day the seeder runs, that day's lessons give way to `live_course`, open
+    // 08:00–18:00: the scheduling rules forbid overlapping lessons for one teacher
+    // or one room, so an all-day lesson has to be the only one.
+    'timetable' => [
+        ['course' => 'CENG201', 'dow' => 0, 'start' => '09:00:00', 'end' => '11:00:00'],
+        ['course' => 'CENG305', 'dow' => 0, 'start' => '13:00:00', 'end' => '15:00:00'],
+        ['course' => 'CENG203', 'dow' => 1, 'start' => '10:00:00', 'end' => '12:00:00'],
+        ['course' => 'CENG301', 'dow' => 2, 'start' => '13:00:00', 'end' => '15:00:00'],
+        ['course' => 'CENG201', 'dow' => 3, 'start' => '09:00:00', 'end' => '11:00:00'],
+        ['course' => 'CENG305', 'dow' => 4, 'start' => '09:00:00', 'end' => '11:00:00'],
+        ['course' => 'CENG301', 'dow' => 4, 'start' => '13:00:00', 'end' => '15:00:00'],
+    ],
+    'live_course' => 'CENG201',
+
+    // Percentage of lessons each student misses or is late for, in `students` order.
+    // All different, so no two rows of a report look the same.
+    'missed_percent' => [5, 25, 0, 40, 10, 55, 15, 30, 20, 45, 65, 35],
+
+    // Reasons a teacher gives for a manual change. LATE is always one of these: a QR
+    // scan can only produce PRESENT, so in QRIVO "late" is a teacher's decision.
+    'late_reasons' => [
+        'Derse 15 dakika geç geldi.',
+        'Ulaşım gecikmesi nedeniyle geç katıldı.',
+        'Önceki sınavı uzadığı için geç geldi.',
+        'Yoklama kapanmadan hemen önce sınıfa girdi.',
+    ],
+
+    /*
+     * Individual cases placed on top of that. `student` is an index into `students`;
+     * `nth` picks that student's nth most recent lesson with a fitting outcome.
+     *   manual   — the phone could not scan; the teacher marks PRESENT by hand
+     *   accepted — risk signals fired, attendance still accepted (LOW / MEDIUM)
+     *   resolved — HIGH risk, held for review, then confirmed by the teacher
+     *   rejected — HIGH risk, held for review, then marked ABSENT by the teacher
+     *   blocked  — BLOCKED; the student ends the lesson absent
+     * Levels are computed from the signals with the default risk policy. No record is
+     * left in review: the reports have no column for it, so rows would not add up.
+     */
+    'cases' => [
+        ['kind' => 'manual',   'student' => 2,  'nth' => 3, 'reason' => 'Telefonunun şarjı bitti, sınıfta olduğu görüldü.'],
+        ['kind' => 'manual',   'student' => 7,  'nth' => 2, 'reason' => 'Kamera QR kodu okuyamadı, kimliği kontrol edildi.'],
+        ['kind' => 'manual',   'student' => 9,  'nth' => 4, 'reason' => 'Telefonunu evde unuttu, sınıfta olduğu görüldü.'],
+        ['kind' => 'accepted', 'student' => 4,  'nth' => 5, 'signals' => ['NEW_DEVICE']],
+        ['kind' => 'accepted', 'student' => 1,  'nth' => 2, 'signals' => ['MULTIPLE_DEVICE_ACTIVITY']],
+        ['kind' => 'accepted', 'student' => 6,  'nth' => 4, 'signals' => ['MULTIPLE_DEVICE_ACTIVITY', 'EXPIRED_QR']],
+        ['kind' => 'resolved', 'student' => 8,  'nth' => 3, 'signals' => ['REPLAY_ATTEMPT'], 'reason' => 'Aynı QR iki kez gönderilmiş, sınıfta olduğu doğrulandı.'],
+        ['kind' => 'rejected', 'student' => 3,  'nth' => 1, 'signals' => ['REPLAY_ATTEMPT', 'EXPIRED_QR'], 'reason' => 'QR ekran görüntüsünden okutulmuş, öğrenci sınıfta değildi.'],
+        ['kind' => 'blocked',  'student' => 10, 'nth' => 2, 'signals' => ['REPLAY_ATTEMPT', 'MULTIPLE_DEVICE_ACTIVITY', 'EXPIRED_QR']],
+    ],
+
+    // A run of wrong passwords against one account that the demo itself never uses,
+    // from an address reserved for documentation (RFC 5737), two evenings ago.
+    'login_streak' => ['student' => 10, 'ip' => '203.0.113.45', 'days_ago' => 2, 'time' => '22:14:05'],
 ];

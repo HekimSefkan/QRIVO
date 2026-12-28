@@ -214,10 +214,15 @@ php scripts/seed.php
 - Requires `SEED_DEFAULT_PASSWORD` (≥ 8 chars) in `backend/.env`.
 - Every `password_hash` is computed **at runtime** with `PASSWORD_ARGON2ID`.
   No hash and no plaintext password exists anywhere in the repository.
-- Fully **idempotent** — each insert is keyed on the table's UNIQUE column, so
-  re-running reports `rows inserted: 0`.
-- Re-centres the "live" course schedule on the current time each run, so
-  *start attendance* always works right after seeding.
+- Opens one lesson **today, 08:00–18:00** (stretched only when run outside those
+  hours), so *start attendance* always works right after seeding. The academic
+  year, the term and the history dates also follow the day it runs.
+- **Replaces all attendance sessions of the demo class on every run**, rehearsals
+  included, with four weeks of finished ones. Any other active session is closed.
+  Rows written by the running system in `audit_logs`, `security_events` and
+  `login_attempts` are kept; only the seeder's own rows there are replaced.
+- **Safe to re-run** — a second run on the same day ends in the same state and
+  reports `structural rows inserted: 0`. Existing accounts keep their password.
 
 ### `smoke_test.php`
 
@@ -236,11 +241,13 @@ Needs a **running server** and a seeded database. See §6.
 | Entity | Value |
 |---|---|
 | School → Faculty → Department → Program | QRIVO Demo University → Engineering → Computer Engineering → CENG BSc |
-| Academic year / term | 2025-2026 / **Fall 2025 (ACTIVE)** |
+| Academic year / term | The ones containing today, e.g. 2026-2027 / **Fall 2026 (ACTIVE)** |
 | Rooms | Lecture Hall A (A-101), Lab B (B-205) |
-| Courses | CENG201 Data Structures, CENG301 Operating Systems, CENG305 Database Systems |
-| Class | CENG-2A — **12 students enrolled**, each in all 3 courses |
-| Schedules | CENG201 **on today's weekday, covering the current time**; the other two on fixed days |
+| Courses | CENG201 Data Structures, CENG203 Discrete Mathematics, CENG301 Operating Systems, CENG305 Database Systems |
+| Class | CENG-2A — **12 students enrolled**, each in all 4 courses |
+| Schedules | A normal weekly timetable; today it gives way to **CENG201, 08:00–18:00** |
+| History | 28 closed sessions over the last four weeks, 336 records, attendance from 36% to 100% per student |
+| Security | Risk assessments from LOW to BLOCKED, three replay attempts, one failed login streak (`student11`, two evenings ago) |
 
 ### Accounts
 
@@ -362,8 +369,8 @@ and allow inbound TCP 8000 through the firewall on a **private** network.
 | `Cannot reach the database server at …` | Same — start MySQL, check host/port/credentials. |
 | `seed.php refuses to run: APP_ENV is 'production'` | Set `APP_ENV=local` in `backend/.env`. Working as intended. |
 | `SEED_DEFAULT_PASSWORD is not set` | Add it to `backend/.env` (≥ 8 characters). |
-| Smoke test: *An ACTIVE session already exists* | A previous manual test left a session open. `php scripts/migrate.php --fresh && php scripts/seed.php`. |
-| Smoke test: *no course schedule covers the current time* | Re-run `php scripts/seed.php` — it re-centres the demo slot on the current clock. |
+| Smoke test: *An ACTIVE session already exists* | A previous manual test left a session open. Run `php scripts/seed.php`. |
+| Smoke test: *no course schedule covers the current time* | Re-run `php scripts/seed.php` — the lesson is only open on the day the seeder ran. |
 | Attendance returns `PENDING_REVIEW` instead of `PRESENT` | The risk engine saw recent security events for that student (default 15-minute window). Expected behaviour — use a different student or wait out the window. |
 | `Unable to load dynamic library 'intl'` | Harmless local `php.ini` warning; QRIVO does not use `intl`. |
 | Port 8000 or 3306 already in use | Change `APP_PORT` / `DB_PORT` in the root `.env` (Docker), or pass a different port to `php -S`. |

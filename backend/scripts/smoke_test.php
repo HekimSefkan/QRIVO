@@ -197,7 +197,7 @@ foreach ($schedules as $row) {
 assert_that(
     $live !== null,
     'a course schedule covers the current time',
-    'No slot for day_of_week=' . $todayDow . ' covering ' . $nowTime . '. Re-run `php scripts/seed.php` to re-centre the demo slot.',
+    'No slot for day_of_week=' . $todayDow . ' covering ' . $nowTime . '. Re-run `php scripts/seed.php` to open a lesson for today.',
 );
 
 $assignment = expect_status(
@@ -231,8 +231,8 @@ $startResponse = http_call(
 if ($startResponse[0] === 409) {
     qrivo_line();
     qrivo_fail('An ACTIVE session already exists for this class/course.');
-    qrivo_line('       The smoke test needs to create one. Reset the demo data with:');
-    qrivo_line('           php scripts/migrate.php --fresh && php scripts/seed.php');
+    qrivo_line('       The smoke test needs to create one. Reset the demo data with (this replaces all demo sessions):');
+    qrivo_line('           php scripts/seed.php');
     qrivo_line();
     exit(1);
 }

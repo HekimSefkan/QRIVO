@@ -130,7 +130,8 @@ php scripts/seed.php        # demo institution, courses, schedules and 16 accoun
 ```
 
 `migrate.php` records applied files in `schema_migrations`, so re-running is a
-no-op. `seed.php` is idempotent and **refuses to run unless `APP_ENV=local`**;
+no-op. `seed.php` is safe to re-run, **replaces all demo attendance history each
+time**, and **refuses to run unless `APP_ENV=local`**;
 it needs `SEED_DEFAULT_PASSWORD` in `.env` and hashes every password at runtime
 with Argon2id. See [`docs/RUNBOOK.md`](../docs/RUNBOOK.md) for the full guide,
 including the Docker path.
@@ -158,7 +159,7 @@ override → close, asserting the security controls (replay 409, student overrid
 | Script | Purpose |
 |--------|---------|
 | `scripts/migrate.php` | Apply migrations. `--status` lists applied/pending; `--fresh` drops and rebuilds (local only). |
-| `scripts/seed.php` | Idempotent demo dataset + accounts. Local only; Argon2id hashes generated at runtime. |
+| `scripts/seed.php` | Demo dataset, accounts, today's 08:00–18:00 lesson and four weeks of history (replaced on every run). Local only; Argon2id hashes generated at runtime. |
 | `scripts/smoke_test.php` | End-to-end HTTP verification against a running server. `--base-url=` to retarget. |
 
 ---

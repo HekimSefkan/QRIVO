@@ -18,7 +18,7 @@
     A single attempt therefore fails about a third of the time. Discarding a
     dead tunnel and asking for another turns that into near-certainty within a
     few minutes, with nobody watching. This is a workaround for an unreliable
-    free service, not a fix -- see docs/DEMO_DAY.md for the durable options.
+    free service, not a fix -- see docs/DEMO_TROUBLESHOOTING.md for the durable options.
 
     WHY A BRANCH AND NOT A GIST
     A Gist needs a token with gist scope. Pushing to a branch of a repository
@@ -142,7 +142,7 @@ if (-not $publicUrl) {
 if (-not $publicUrl) {
     Bad "no working tunnel after $MAX_ATTEMPTS attempts."
     Warn "Cloudflare quick tunnels are failing right now. The app keeps using its"
-    Warn "cached address. See the fallback in docs/DEMO_DAY.md."
+    Warn "cached address. See the fallback in docs/DEMO_TROUBLESHOOTING.md."
     Log "=== run end (no working tunnel) ==="
     exit 1
 }

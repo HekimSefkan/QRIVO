@@ -7,23 +7,31 @@ declare(strict_types=1);
  *
  *   php scripts/seed.php
  *
- * Creates a realistic, ready-to-demo dataset so a human can log in and walk the
- * whole attendance flow immediately. Resolves FINAL_AUDIT F-2 / OQ-004 for local
- * development (production provisioning remains an open question).
+ * One command prepares the whole demo: accounts, timetable, a lesson that is open
+ * today from 08:00 to 18:00, and four weeks of finished sessions so the dashboard
+ * and the reports have something to show. Every date is derived from the day it
+ * runs. Resolves FINAL_AUDIT F-2 / OQ-004 for local development (production
+ * provisioning remains an open question).
+ *
+ * ATTENDANCE HISTORY IS REPLACED ON EVERY RUN. All attendance sessions of the demo
+ * class — rehearsals included — are deleted with their records, challenges and
+ * risk rows, then rebuilt (see _demo_history.php). Accounts are never changed.
  *
  * Safety rules enforced here:
  *   - refuses to run unless APP_ENV=local
  *   - every password_hash is generated at RUNTIME with PASSWORD_ARGON2ID;
  *     no hash and no plaintext is ever stored in the repository
  *   - the demo password comes from SEED_DEFAULT_PASSWORD in backend/.env
- *   - fully idempotent: every insert is keyed on the table's UNIQUE column, so
- *     re-running changes nothing
+ *   - safe to re-run: structural rows are found by their UNIQUE column, history is
+ *     generated deterministically, so a second run ends in the same state
+ *   - an existing account keeps its password hash; the password is never printed
  *
  * It writes ONLY through the documented schema. No schema, algorithm or security
  * control is modified.
  */
 
 require_once __DIR__ . '/_cli.php';
+require_once __DIR__ . '/_demo_history.php';
 
 $config = qrivo_config();
 
@@ -92,44 +100,43 @@ $upsert = function (string $table, array $unique, array $data) use ($pdo, &$crea
 };
 
 /**
- * Idempotent course-schedule writer.
+ * Make the demo timetable exactly `$slots`: update a slot that exists for the same
+ * (assignment, weekday), insert a missing one, delete the rest. The deletion
+ * matters — "today" moves, so yesterday's all-day lesson has to go.
  *
- * A schedule is identified by (teacher_class_assignment_id, day_of_week) — the
- * demo dataset has exactly one slot per assignment per weekday. The start time
- * must NOT be part of the key: the "live" slot is computed from the current
- * clock, so keying on it would insert a second, overlapping row on every re-run
- * (and overlapping slots are precisely what the scheduling rules reject).
- *
- * `$refresh` re-centres an existing live slot on the current time so that
- * re-seeding hours later still leaves a schedule that covers "now".
+ * @param list<array{tca:int, room:int, dow:int, start:string, end:string}> $slots
+ * @param list<int> $tcaIds every assignment the demo owns
  */
-$upsertSchedule = function (int $tcaId, int $roomId, int $dow, string $start, string $end, bool $refresh) use ($pdo, &$created): void {
-    $select = $pdo->prepare(
-        'SELECT `id` FROM `course_schedules`
-          WHERE `teacher_class_assignment_id` = :tca AND `day_of_week` = :dow LIMIT 1'
-    );
-    $select->execute(['tca' => $tcaId, 'dow' => $dow]);
-    $id = $select->fetchColumn();
-
-    if ($id !== false) {
-        $created['existing']++;
-
-        if ($refresh) {
-            $pdo->prepare(
-                'UPDATE `course_schedules`
-                    SET `room_id` = :room, `start_time` = :start, `end_time` = :end
-                  WHERE `id` = :id'
-            )->execute(['room' => $roomId, 'start' => $start, 'end' => $end, 'id' => (int) $id]);
-        }
-
-        return;
-    }
-
-    $pdo->prepare(
+$syncSchedules = function (array $slots, array $tcaIds) use ($pdo, &$created): void {
+    $find   = $pdo->prepare('SELECT `id` FROM `course_schedules` WHERE `teacher_class_assignment_id` = :tca AND `day_of_week` = :dow ORDER BY `id` LIMIT 1');
+    $update = $pdo->prepare('UPDATE `course_schedules` SET `room_id` = :room, `start_time` = :start, `end_time` = :end WHERE `id` = :id');
+    $insert = $pdo->prepare(
         'INSERT INTO `course_schedules` (`teacher_class_assignment_id`, `room_id`, `day_of_week`, `start_time`, `end_time`)
          VALUES (:tca, :room, :dow, :start, :end)'
-    )->execute(['tca' => $tcaId, 'room' => $roomId, 'dow' => $dow, 'start' => $start, 'end' => $end]);
-    $created['inserted']++;
+    );
+
+    $keep = [];
+    foreach ($slots as $slot) {
+        $find->execute(['tca' => $slot['tca'], 'dow' => $slot['dow']]);
+        $id = $find->fetchColumn();
+
+        if ($id !== false) {
+            $update->execute(['room' => $slot['room'], 'start' => $slot['start'], 'end' => $slot['end'], 'id' => (int) $id]);
+            $created['existing']++;
+            $keep[] = (int) $id;
+            continue;
+        }
+
+        $insert->execute($slot);
+        $created['inserted']++;
+        $keep[] = (int) $pdo->lastInsertId();
+    }
+
+    $pdo->exec(
+        'DELETE FROM `course_schedules`
+          WHERE `teacher_class_assignment_id` IN (' . implode(',', $tcaIds) . ')
+            AND `id` NOT IN (' . implode(',', $keep) . ')'
+    );
 };
 
 /** Link a user to a role (composite PK, so INSERT IGNORE is the idempotent form). */
@@ -207,22 +214,46 @@ qrivo_ok("school #{$schoolId} → faculty #{$facultyId} → department #{$depart
 
 qrivo_info('Academic calendar');
 
-$yearId = $upsert(
-    'academic_years',
-    ['school_id' => $schoolId, 'name' => $dataset['academic_year']['name']],
-    $dataset['academic_year'] + ['school_id' => $schoolId, 'is_active' => 1],
-);
-$termId = $upsert(
-    'academic_terms',
-    ['academic_year_id' => $yearId, 'name' => $dataset['academic_term']['name']],
-    $dataset['academic_term'] + ['academic_year_id' => $yearId, 'is_active' => 1],
-);
+$calendar = qrivo_demo_calendar($now);
 
-// The eligibility engine requires an ACTIVE term; make sure a pre-existing row is active.
-$pdo->prepare('UPDATE `academic_terms` SET `is_active` = 1 WHERE `id` = :id')->execute(['id' => $termId]);
-$pdo->prepare('UPDATE `academic_years` SET `is_active` = 1 WHERE `id` = :id')->execute(['id' => $yearId]);
+// A demo database seeded in an earlier term already has a class attached to that
+// term. Move the term forward in place rather than adding a second one: a second
+// term would leave the old timetable on the teacher's dashboard.
+$current = $pdo->prepare(
+    'SELECT t.`id` AS term_id, t.`academic_year_id` AS year_id
+       FROM `classes` c JOIN `academic_terms` t ON t.`id` = c.`academic_term_id`
+      WHERE c.`program_id` = :program AND c.`name` = :name
+      ORDER BY c.`id` LIMIT 1'
+);
+$current->execute(['program' => $programId, 'name' => $dataset['class']['name']]);
+$current = $current->fetch() ?: null;
 
-qrivo_ok("academic year #{$yearId} → term #{$termId} '{$dataset['academic_term']['name']}' (ACTIVE)");
+$yearByName = $pdo->prepare('SELECT `id` FROM `academic_years` WHERE `school_id` = :school AND `name` = :name');
+$yearByName->execute(['school' => $schoolId, 'name' => $calendar['year']['name']]);
+$yearId = $yearByName->fetchColumn();
+if ($yearId === false && $current !== null) {
+    $yearId = $current['year_id'];
+}
+$yearId = $yearId !== false
+    ? (int) $yearId
+    : $upsert('academic_years', ['school_id' => $schoolId, 'name' => $calendar['year']['name']], $calendar['year'] + ['school_id' => $schoolId]);
+
+$termId = $current !== null
+    ? (int) $current['term_id']
+    : $upsert('academic_terms', ['academic_year_id' => $yearId, 'name' => $calendar['term']['name']], $calendar['term'] + ['academic_year_id' => $yearId]);
+
+// The eligibility engine requires an ACTIVE term.
+$pdo->prepare(
+    'UPDATE `academic_years` SET `name` = :name, `start_date` = :start_date, `end_date` = :end_date, `is_active` = :is_active WHERE `id` = :id'
+)->execute($calendar['year'] + ['id' => $yearId]);
+$pdo->prepare(
+    'UPDATE `academic_terms`
+        SET `academic_year_id` = :year, `name` = :name, `term_number` = :term_number,
+            `start_date` = :start_date, `end_date` = :end_date, `is_active` = :is_active
+      WHERE `id` = :id'
+)->execute($calendar['term'] + ['year' => $yearId, 'id' => $termId]);
+
+qrivo_ok("academic year {$calendar['year']['name']} → term #{$termId} '{$calendar['term']['name']}' (ACTIVE)");
 
 // ─── 3. rooms, courses, class ───────────────────────────────────────────────
 
@@ -302,19 +333,7 @@ qrivo_ok(count($dataset['staff']) . ' staff, ' . count($teacherIds) . ' teacher(
 
 qrivo_info('Course assignments and schedules');
 
-// DayOfWeek in QRIVO is 0 = Monday … 6 = Sunday (src/Domain/Enum/DayOfWeek.php);
-// PHP's 'N' is 1 = Monday … 7 = Sunday.
-$todayDow = (int) $now->format('N') - 1;
-
-// A window that certainly covers "now" on today's weekday, clamped to the day.
-$windowStart = max('00:00:00', $now->modify('-1 hour')->format('H:i:s'));
-$windowEnd   = min('23:59:00', $now->modify('+3 hours')->format('H:i:s'));
-if ($windowEnd <= $windowStart) {          // e.g. seeded at 23:30
-    $windowStart = '00:00:00';
-    $windowEnd   = '23:59:00';
-}
-
-$liveSchedule = null;
+$tcaIds = [];
 
 foreach ($dataset['assignments'] as $assignment) {
     $courseId  = $courseIds[$assignment['course']];
@@ -342,26 +361,26 @@ foreach ($dataset['assignments'] as $assignment) {
         ['teacher_id' => $teacherId, 'class_id' => $classId, 'course_id' => $courseId, 'academic_term_id' => $termId],
     );
 
-    $isLive = $assignment['schedule'] === 'now';
-    $dow    = $isLive ? $todayDow : (int) $assignment['schedule'];
-    $start  = $isLive ? $windowStart : $assignment['start'];
-    $end    = $isLive ? $windowEnd : $assignment['end'];
-
-    // `$isLive` slots are re-centred on every run so the demo is always startable.
-    $upsertSchedule($tcaId, $roomId, $dow, $start, $end, $isLive);
-
-    if ($isLive) {
-        $liveSchedule = [
-            'course_code' => $assignment['course'],
-            'course_id'   => $courseId,
-            'teacher'     => $dataset['teachers'][$assignment['teacher']]['email'],
-            'window'      => $start . '–' . $end,
-            'dow'         => $dow,
-        ];
-    }
+    $tcaIds[$assignment['course']] = $tcaId;
 }
 
-qrivo_ok(count($dataset['assignments']) . ' assignment(s) + schedule(s)');
+$assignments = array_column($dataset['assignments'], null, 'course');
+$slots       = qrivo_demo_schedule($dataset['timetable'], $dataset['live_course'], $now);
+
+$syncSchedules(
+    array_map(static fn (array $slot): array => [
+        'tca'   => $tcaIds[$slot['course']],
+        'room'  => $roomIds[$assignments[$slot['course']]['room']],
+        'dow'   => $slot['dow'],
+        'start' => $slot['start'],
+        'end'   => $slot['end'],
+    ], $slots),
+    array_values($tcaIds),
+);
+
+$live = current(array_filter($slots, static fn (array $slot): bool => $slot['live']));
+
+qrivo_ok(count($tcaIds) . ' assignment(s), ' . count($slots) . ' weekly lesson(s)');
 
 // ─── 6. student enrolment (+ the derived student_courses rows, DD-005) ──────
 
@@ -375,7 +394,7 @@ foreach ($studentIds as $studentId) {
     $upsert(
         'student_class_assignments',
         ['student_id' => $studentId, 'class_id' => $classId, 'academic_term_id' => $termId],
-        ['student_id' => $studentId, 'class_id' => $classId, 'academic_term_id' => $termId, 'enrolled_at' => $now->format('Y-m-d H:i:s')],
+        ['student_id' => $studentId, 'class_id' => $classId, 'academic_term_id' => $termId, 'enrolled_at' => $calendar['term']['start_date'] . ' 09:00:00'],
     );
 
     // student_courses is the denormalised membership lookup (DD-005) that the
@@ -390,6 +409,50 @@ foreach ($studentIds as $studentId) {
 }
 
 qrivo_ok(count($studentIds) . ' student(s) enrolled in ' . count($enrolledCourseIds) . ' course(s) each');
+
+// ─── 7. attendance history ──────────────────────────────────────────────────
+
+qrivo_info('Attendance history (replacing whatever was there)');
+
+$teacherUserIds = [];
+foreach ($pdo->query('SELECT `id`, `user_id` FROM `teachers`')->fetchAll() as $row) {
+    $teacherUserIds[(int) $row['id']] = (int) $row['user_id'];
+}
+$studentUserIds = [];
+foreach ($pdo->query('SELECT `id`, `user_id` FROM `students`')->fetchAll() as $row) {
+    $studentUserIds[(int) $row['id']] = (int) $row['user_id'];
+}
+
+$courses = [];
+foreach ($dataset['assignments'] as $assignment) {
+    $teacherId = $teacherIds[$assignment['teacher']];
+    $courses[$assignment['course']] = [
+        'course_id'       => $courseIds[$assignment['course']],
+        'teacher_id'      => $teacherId,
+        'teacher_user_id' => $teacherUserIds[$teacherId],
+        'room_id'         => $roomIds[$assignment['room']],
+    ];
+}
+
+$history = qrivo_demo_write_history($pdo, $dataset, [
+    'now'      => $now,
+    'class_id' => $classId,
+    'term_id'  => $termId,
+    'courses'  => $courses,
+    'students' => array_map(static fn (int $id): array => ['id' => $id, 'user_id' => $studentUserIds[$id]], $studentIds),
+    'emails'   => array_column($dataset['students'], 'email'),
+    'uuid'     => $uuid,
+]);
+
+qrivo_ok("removed {$history['removed']} old session(s)" . ($history['closed'] > 0 ? ", closed {$history['closed']} active session(s) of other classes" : ''));
+qrivo_ok("created {$history['sessions']} closed session(s), {$history['records']} attendance record(s)");
+qrivo_ok("created {$history['risks']} risk assessment(s), {$history['events']} security event(s)");
+
+$active = (int) $pdo->query("SELECT COUNT(*) FROM `attendance_sessions` WHERE `status` = 'ACTIVE'")->fetchColumn();
+if ($active !== 0) {
+    qrivo_abort("{$active} attendance session(s) are still ACTIVE — the demo database is not clean.");
+}
+qrivo_ok('active sessions: 0');
 
 // ─── summary ────────────────────────────────────────────────────────────────
 
@@ -406,18 +469,14 @@ foreach ($logins as $login) {
 }
 
 qrivo_line();
-qrivo_line('  rows inserted: ' . $created['inserted'] . ', already present: ' . $created['existing']);
+qrivo_line('  structural rows inserted: ' . $created['inserted'] . ', already present: ' . $created['existing']);
 
-if ($liveSchedule !== null) {
-    $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    qrivo_heading('Ready to start attendance right now');
-    qrivo_line('  teacher    : ' . $liveSchedule['teacher']);
-    qrivo_line('  course     : ' . $liveSchedule['course_code'] . ' (id ' . $liveSchedule['course_id'] . ')');
-    qrivo_line('  class      : ' . $dataset['class']['name'] . ' (id ' . $classId . ')');
-    qrivo_line('  scheduled  : ' . $days[$liveSchedule['dow']] . ' ' . $liveSchedule['window'] . '  ← covers the current time');
-    qrivo_line();
-    qrivo_line('  POST /api/v1/teacher/attendance/start  {"class_id": ' . $classId . ', "course_id": ' . $liveSchedule['course_id'] . '}');
-}
+$liveCourse = $courses[$live['course']];
+
+qrivo_heading('Ready for the demo');
+qrivo_line('  teacher : ' . $dataset['teachers'][$assignments[$live['course']]['teacher']]['email']);
+qrivo_line('  course  : ' . $live['course'] . ' (id ' . $liveCourse['course_id'] . '), class ' . $dataset['class']['name'] . ' (id ' . $classId . ')');
+qrivo_line('  open    : ' . $now->format('l j F Y') . ', ' . substr($live['start'], 0, 5) . '–' . substr($live['end'], 0, 5) . '  (this day only — run again on another day)');
 
 qrivo_line();
 qrivo_line(qrivo_paint('  Seeding complete.', 'green'));

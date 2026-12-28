@@ -9,6 +9,23 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Changed (Demo Seed — Phase 33)
+
+- **One command prepares the demo.** `php scripts/seed.php` opens today's lesson
+  from 08:00 to 18:00, so attendance can be started at any time that day. Before,
+  the window was one hour back and three hours ahead of the moment it ran.
+- **No hardcoded dates.** Academic year, term, timetable and history are derived
+  from the current date. An existing demo term is moved forward in place.
+- **Clean state.** Every run deletes all attendance sessions of the demo class,
+  closes any other active session, and stops with an error if one is still active.
+- **Realistic history.** Four courses, 28 closed sessions over four weeks, a
+  different attendance rate per student, manual changes with reasons, risk
+  assessments from LOW to BLOCKED, replay attempts and a failed login streak.
+  Repeatable: a second run on the same day gives the same attendance.
+- Accounts and password hashes are never touched, and the password is not printed.
+- `docs/DEMO_DAY.md` is now a one-page checklist without the plaintext password;
+  its background notes moved to `docs/DEMO_TROUBLESHOOTING.md`.
+
 ### Fixed (Web Client — Live Attendance — Phase 32)
 
 - **Expired QR after a tab switch.** Returning to the live tab resumed polling
