@@ -499,8 +499,14 @@
     nodes.remaining.textContent = window.QrivoUi.seconds(state.remaining);
   }
 
+  function clearTimers() {
+    [state.pollTimer, state.qrTimer, state.tickTimer].forEach(window.clearInterval);
+    state.pollTimer = state.qrTimer = state.tickTimer = null;
+  }
+
   function startTimers() {
-    stopTimers();
+    // Not stopTimers(): that announces "Durduruldu", which is wrong on a start.
+    clearTimers();
     state.stopped = false;
     state.pollTimer = window.setInterval(poll, state.pollMs);
     state.qrTimer = window.setInterval(refreshQr, state.qrRefreshMs);
@@ -509,8 +515,7 @@
 
   function stopTimers() {
     state.stopped = true;
-    [state.pollTimer, state.qrTimer, state.tickTimer].forEach(window.clearInterval);
-    state.pollTimer = state.qrTimer = state.tickTimer = null;
+    clearTimers();
     nodes.pollStatus.textContent = 'Durduruldu';
     nodes.pollDot.classList.add('is-stale');
   }
@@ -519,7 +524,12 @@
   document.addEventListener('visibilitychange', function () {
     if (!state.session || state.session.status !== 'ACTIVE') return;
     if (document.hidden) stopTimers();
-    else { startTimers(); poll(true); }
+    else {
+      startTimers();
+      poll(true);
+      // The QR on screen may have expired while hidden; do not wait a full interval.
+      refreshQr();
+    }
   });
 
   window.addEventListener('beforeunload', stopTimers);

@@ -156,7 +156,8 @@ student list. On tablet/mobile the DOM order gives the required stacking:
 has no WebSocket server. Every ~3 s (`poll_interval_ms` from the API):
 `/live/counters` is fetched, and the roster is re-fetched **only** when
 `students_version` changes. Polling pauses while the tab is hidden and stops when
-the session leaves `ACTIVE`.
+the session leaves `ACTIVE`. When the tab becomes visible again, polling resumes
+and a fresh QR is fetched at once, because the one on screen may have expired.
 
 **Accessibility** — status is carried by **badge text** (`VAR`, `YOK`, `GEÇ`,
 `MAZERETLİ`), not colour alone; badges carry `aria-label`; the poll indicator has

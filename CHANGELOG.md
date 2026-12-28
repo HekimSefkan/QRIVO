@@ -9,6 +9,15 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Fixed (Web Client — Live Attendance — Phase 32)
+
+- **Expired QR after a tab switch.** Returning to the live tab resumed polling
+  but left the old QR on screen until the next 30 s refresh, by which time it
+  had usually expired. A fresh QR is now fetched as soon as the tab is visible.
+- **"Durduruldu" on a running session.** Starting the timers first announced a
+  stop, so every live page opened with a red "Durduruldu" for about 3 s.
+  Starting now clears the old timers silently; a real stop still says so.
+
 ### Changed (Web Client — Design System — Phase 32)
 
 The teacher panel was restyled for a projector and for screenshots. Behaviour,
