@@ -9,6 +9,12 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 
 ## [Unreleased]
 
+### Changed (Jury Screenshots — Phase 40)
+
+- Frame 07 retaken after the audit cleanup (53 records).
+- Frame 05 is 16:9 again; the tall version is kept as
+  `05-security-console-tall.png`.
+
 ### Changed (Manual Attendance: Reason Required — Phase 39)
 
 - **A manual attendance change now needs a reason.** The server refuses an empty
