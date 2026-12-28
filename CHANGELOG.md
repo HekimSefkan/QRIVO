@@ -17,6 +17,9 @@ and this project adheres to [Conventional Commits](https://www.conventionalcommi
 - **"Durduruldu" on a running session.** Starting the timers first announced a
   stop, so every live page opened with a red "Durduruldu" for about 3 s.
   Starting now clears the old timers silently; a real stop still says so.
+- **"Canlı" on a finished session.** After a close or cancel the label stayed on
+  "Canlı · 3 sn" until a reload. It now reads "Oturum kapalı" at once, including
+  when the session was ended from another device.
 
 ### Changed (Web Client — Design System — Phase 32)
 

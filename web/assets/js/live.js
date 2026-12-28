@@ -455,6 +455,11 @@
 
   function markPoll(ok) {
     nodes.pollDot.classList.toggle('is-stale', !ok);
+    // A closed or cancelled session answers too, but nothing about it is live.
+    if (ok && state.session && state.session.status !== 'ACTIVE') {
+      nodes.pollStatus.textContent = 'Oturum kapalı';
+      return;
+    }
     nodes.pollStatus.textContent = ok
       ? 'Canlı · ' + Math.round(state.pollMs / 1000) + ' sn'
       : 'Bağlantı sorunu';
@@ -539,7 +544,7 @@
   loadSnapshot().then(function (data) {
     loadLabels();
     if (data.session && data.session.status === 'ACTIVE') startTimers();
-    else { markPoll(true); nodes.pollStatus.textContent = 'Oturum kapalı'; tickRemaining(); }
+    else { markPoll(true); tickRemaining(); }
   }).catch(function (error) {
     if (error.status === 401) { window.QrivoAuth.redirectToLogin(); return; }
     nodes.loadError.textContent = error.message;
